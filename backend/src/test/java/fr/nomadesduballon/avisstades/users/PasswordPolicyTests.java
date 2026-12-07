@@ -9,15 +9,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 class PasswordPolicyTests {
 
 	@ParameterizedTest
-	@ValueSource(strings = { "Tribune-Nord7", "Supporters2026Lens", "allez les sang et or ce soir" })
+	@ValueSource(strings = { "Tribune-Nord7", "Supporters2026Lens" })
 	void acceptsThePasswordsRecommendedByTheCnil(String password) {
 		assertThat(PasswordPolicy.isStrong(password)).isTrue();
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "", "Court-1a", "Tribune-Nord", "tribune-nord7", "TRIBUNE-NORD7", "Supporters202",
-			"supportersdulosc202", "allez les sang et o", "aaaaaaaaaaaaaaaaaaaaaaaa", "abababababababababababab" })
-	void refusesShortPoorOrRepetitivePasswords(String password) {
+			"supportersdulosc202", "allez les sang et or ce soir", "aaaaaaaaaaaaaaaaaaaaaaaa" })
+	void refusesShortOrPoorPasswordsIncludingPassphrases(String password) {
 		assertThat(PasswordPolicy.isStrong(password)).isFalse();
 	}
 

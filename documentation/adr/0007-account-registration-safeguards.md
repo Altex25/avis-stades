@@ -25,7 +25,8 @@ review of the decisions.
   library; bcrypt is accepted by the CNIL and OWASP. Because bcrypt only reads 72 bytes and Spring Security refuses
   longer passwords, the policy caps passwords at 72 bytes in UTF-8, with a dedicated message.
 - **Password policy** (CNIL 2022): 12 characters with four character classes, or 14 with upper case, lower case and
-  digits, or a passphrase of 20 characters with at least 8 different characters.
+  digits. The passphrase form (20 characters with at least 8 different characters), first accepted, was removed
+  at the request of the project owner: a passphrase remains possible if it follows one of these two forms.
 - **No account enumeration**: an address that already has an account gets the same response as a new one. A verified
   owner receives an information e-mail; an unverified registration is restarted with the new details, so that an
   account created with someone else's address is only bound to a password once its owner confirms it. The requested
