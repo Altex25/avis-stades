@@ -45,10 +45,10 @@ review of the decisions.
 - No new library beyond the Spring Boot mail starter; the limiter is a small tested class.
 - The limits start empty after each restart or deployment, and would not be shared by several instances. This is
   acceptable for one instance; a shared store (database or Redis) would be needed to scale out.
-- The per-client key is the client address computed from `X-Forwarded-For` by Spring's `ForwardedHeaderFilter`,
-  which takes the leftmost value. Whether the Clever Cloud proxy replaces or appends that header is checked on recette
-  once US01 is deployed; if the address can be forged, the application switches to Tomcat's `RemoteIpValve` with the
-  proxy addresses as trusted proxies. Meanwhile, the per-recipient and overall limits do not depend on it.
+- The per-client key is the client address. The check on recette showed that the Clever Cloud proxy appends to the
+  `X-Forwarded-For` sent by the client, so Spring's `ForwardedHeaderFilter`, which takes the leftmost value, let a
+  client choose its key (#73). The application now uses Tomcat's `RemoteIpValve`, which takes the rightmost address
+  that is not a trusted proxy, i.e. the one appended by the Clever Cloud load balancer (ADR 0006). The per-recipient and overall limits do not depend on the client address.
 - The terms of use are a provisional draft. Production requires the association to validate them, together with the
   GDPR information notice (article 13), the processing register entry and the data processing agreement with Brevo.
 - The sender domain is the developer's for now; production must use a domain the association controls.

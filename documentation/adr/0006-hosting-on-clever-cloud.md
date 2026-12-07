@@ -60,11 +60,12 @@ The platform is a single Spring Boot jar that serves the PWA (ADR 0002) and need
   to be confirmed on the first invoice). Total: under 10 € per month.
 - The add-on provides a single database role that owns the database, used both by Flyway and by the application.
   Separating a migration role from a role limited to data access is left to production (T07).
-- TLS ends at the Clever Cloud proxy; the application trusts the `X-Forwarded-*` headers
-  (`server.forward-headers-strategy=framework`) so that HSTS and `Secure` cookies apply. This is safe only if the
-  proxy replaces these headers instead of appending to what the client sends; it must be checked on the deployed
-  recette. Until then, links sent by e-mail are built from a configured base URL, never from the request, and
-  rate limiting does not rely on a client-supplied address.
+- TLS ends at the Clever Cloud proxy; the application reads the `X-Forwarded-*` headers so that HSTS and `Secure`
+  cookies apply. The proxy appends the client address to the `X-Forwarded-For` sent by the client instead of
+  replacing it (checked on recette, #73), so Tomcat's `RemoteIpValve` (`server.forward-headers-strategy=native`)
+  reads that list from the right and trusts only the load balancers listed in `CC_REVERSE_PROXY_IPS`, loopback and
+  private ranges (`server.tomcat.remoteip.internal-proxies`). Links sent by e-mail are built from a configured base
+  URL, never from the request.
 - Deployment logs are kept quiet in the public GitHub Actions logs; application logs must never contain personal
   data or secrets.
 - Recette is public. Before accounts exist (US01), it gets a `noindex` header and a visible "test environment"

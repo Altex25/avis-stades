@@ -69,6 +69,22 @@ test.describe('single deployable', () => {
     });
   }
 
+  test('sends HSTS and secure cookies when served over TLS', async ({ request, baseURL }) => {
+    test.skip(!baseURL!.startsWith('https:'), 'TLS ends at the recette proxy');
+
+    const response = await request.get('./');
+
+    expect(response.headers()['strict-transport-security']).toBe(
+      'max-age=31536000 ; includeSubDomains',
+    );
+    const csrfCookie = response
+      .headersArray()
+      .find(
+        ({ name, value }) => name.toLowerCase() === 'set-cookie' && value.startsWith('XSRF-TOKEN='),
+      );
+    expect(csrfCookie?.value).toMatch(/;\s*Secure/i);
+  });
+
   test('exposes only the health probe of Actuator', async ({ request }) => {
     const health = await request.get('actuator/health');
     expect(health.status()).toBe(200);
