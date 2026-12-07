@@ -1,0 +1,43 @@
+<div class="mx-auto max-w-[25rem] pt-6 md:pt-10">
+  <h1 class="text-2xl font-bold md:text-3xl">Confirmation de l'adresse e-mail</h1>
+
+  @if (state() === 'waiting' || state() === 'pending') {
+    <p class="mt-4 text-slate-700">
+      Cliquez sur le bouton ci-dessous pour confirmer votre adresse et activer votre compte.
+    </p>
+    <button
+      type="button"
+      (click)="confirm()"
+      [attr.aria-disabled]="state() === 'pending' ? 'true' : null"
+      class="btn-primary mt-6 w-full"
+    >
+      Confirmer mon adresse
+    </button>
+  }
+
+  <div #result role="status" tabindex="-1" class="mt-4 focus:outline-none">
+    @switch (state()) {
+      @case ('pending') {
+        <p class="text-slate-700">Confirmation en cours…</p>
+      }
+      @case ('verified') {
+        <p class="text-slate-700">Votre adresse e-mail est confirmée : votre compte est activé.</p>
+      }
+      @case ('invalid') {
+        <p class="text-slate-700">
+          Ce lien n'est plus valable : il a expiré ou a déjà été utilisé.
+          <a routerLink="/nouveau-lien">Demandez un nouveau lien</a>.
+        </p>
+      }
+      @case ('error') {
+        <p class="text-red-800">
+          Le service est momentanément indisponible. Rouvrez le lien reçu par e-mail dans quelques
+          instants.
+        </p>
+      }
+    }
+  </div>
+  <p class="mt-6 border-t border-slate-200 pt-4 text-center text-slate-700">
+    <a routerLink="/">Retour à l'accueil</a>
+  </p>
+</div>

@@ -6,4 +6,52 @@
     background-color: var(--color-white);
     color: var(--color-slate-900);
   }
+
+  a {
+    color: var(--color-blue-700);
+    text-decoration-line: underline;
+  }
+
+  a:hover {
+    color: var(--color-blue-800);
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--color-blue-700);
+    outline-offset: 2px;
+  }
+
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply rounded-md bg-slate-900 px-4 py-2.5 text-center font-medium text-white hover:bg-slate-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium;
+  }
+
+  .field-hint {
+    @apply text-sm text-slate-600;
+  }
+
+  .field-input {
+    @apply mt-1 w-full rounded-md border border-slate-500 px-3 py-2 focus:border-blue-700 focus:outline-2 focus:outline-offset-0 focus:outline-blue-700 aria-invalid:border-red-800;
+  }
+
+  .field-error {
+    @apply mt-1 text-sm text-red-800;
+  }
+
+  .error-summary {
+    @apply rounded-lg border border-red-200 bg-red-50 p-4 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700;
+  }
+
+  .error-summary a {
+    @apply text-red-800 hover:text-red-900;
+  }
 }

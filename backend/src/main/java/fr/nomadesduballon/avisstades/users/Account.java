@@ -1,0 +1,104 @@
+package fr.nomadesduballon.avisstades.users;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * Account of a supporter, created unverified and verified once its e-mail address is confirmed.
+ */
+@Entity
+@Table(name = "user_account")
+class Account {
+
+	@Id
+	private UUID id;
+
+	private String pseudo;
+
+	private String email;
+
+	private String passwordHash;
+
+	@Enumerated(EnumType.STRING)
+	private AccountStatus status;
+
+	private String termsVersion;
+
+	private Instant termsAcceptedAt;
+
+	private Instant createdAt;
+
+	private Instant verifiedAt;
+
+	protected Account() {
+	}
+
+	private Account(String pseudo, String email, String passwordHash, String termsVersion, Instant now) {
+		this.id = UUID.randomUUID();
+		this.pseudo = pseudo;
+		this.email = email;
+		this.passwordHash = passwordHash;
+		this.status = AccountStatus.UNVERIFIED;
+		this.termsVersion = termsVersion;
+		this.termsAcceptedAt = now;
+		this.createdAt = now;
+	}
+
+	static Account register(String pseudo, String email, String passwordHash, String termsVersion, Instant now) {
+		return new Account(pseudo, email, passwordHash, termsVersion, now);
+	}
+
+	/**
+	 * Restarts the registration of an unverified account with the details of a new registration, so that an account
+	 * created with someone else's address is only bound to a password once its owner confirms the address.
+	 */
+	void restartRegistration(String pseudo, String passwordHash, String termsVersion, Instant now) {
+		this.pseudo = pseudo;
+		this.passwordHash = passwordHash;
+		this.termsVersion = termsVersion;
+		this.termsAcceptedAt = now;
+		this.createdAt = now;
+	}
+
+	void verify(Instant now) {
+		if (status == AccountStatus.UNVERIFIED) {
+			status = AccountStatus.VERIFIED;
+			verifiedAt = now;
+		}
+	}
+
+	boolean isVerified() {
+		return status == AccountStatus.VERIFIED;
+	}
+
+	UUID getId() {
+		return id;
+	}
+
+	String getPseudo() {
+		return pseudo;
+	}
+
+	String getEmail() {
+		return email;
+	}
+
+	String getPasswordHash() {
+		return passwordHash;
+	}
+
+	AccountStatus getStatus() {
+		return status;
+	}
+
+	String getTermsVersion() {
+		return termsVersion;
+	}
+
+}
