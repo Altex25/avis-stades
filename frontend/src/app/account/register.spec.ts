@@ -74,11 +74,11 @@ describe('Register', () => {
         item.textContent!.includes('non respectée') ? '○' : '✓',
       );
 
-    expect(states()).toEqual(['○', '○', '○']);
+    expect(states()).toEqual(['○', '○']);
     type('password', 'Tribune-Nord7');
     await settle();
 
-    expect(states()).toEqual(['✓', '○', '○']);
+    expect(states()).toEqual(['✓', '○']);
     expect(page.querySelector('#password')!.getAttribute('aria-describedby')).toBe(
       'password-hint password-forms',
     );
