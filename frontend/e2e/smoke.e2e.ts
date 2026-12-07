@@ -36,6 +36,39 @@ test.describe('single deployable', () => {
     expect(results.violations).toEqual([]);
   });
 
+  test('validates the registration form accessibly without sending it', async ({ page }) => {
+    await page.goto('inscription');
+    await expect(page).toHaveTitle('Créer un compte · Avis Stades');
+
+    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+
+    const summary = page.getByRole('region', { name: 'Le formulaire contient des erreurs' });
+    await expect(summary).toBeFocused();
+    await expect(summary.getByRole('listitem')).toHaveCount(4);
+    await expect(page.getByLabel('Pseudo')).toHaveAttribute('aria-invalid', 'true');
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  for (const [path, heading] of [
+    ['verification?jeton=exemple', "Confirmation de l'adresse e-mail"],
+    ['nouveau-lien', 'Recevoir un nouveau lien de confirmation'],
+    ['conditions-utilisation', "Conditions d'utilisation"],
+    ['page-inconnue', 'Page introuvable'],
+  ]) {
+    test(`shows ${path} without WCAG A or AA violation`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
+
   test('exposes only the health probe of Actuator', async ({ request }) => {
     const health = await request.get('actuator/health');
     expect(health.status()).toBe(200);

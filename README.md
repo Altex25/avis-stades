@@ -200,6 +200,16 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
 - **Arrêt le soir** : le workflow « Recette power » arrête la recette chaque soir à 19 h UTC. Pour la relancer,
   exécuter ce workflow avec l'action `start` (onglet Actions de GitHub) ou fusionner une nouvelle PR.
 - **Profil Spring** : `recette`, qui lit les variables `POSTGRESQL_ADDON_*` fournies par l'add-on PostgreSQL.
+- **E-mails** : envoyés par le relais SMTP de Brevo (société française, données dans l'UE). Variables de
+  l'application Clever Cloud : `MAIL_USERNAME` et `MAIL_PASSWORD` (identifiant et clé SMTP Brevo),
+  `APP_MAIL_FROM` (expéditeur validé chez Brevo, au nom de l'association, par exemple
+  `Les Nomades du Ballon - Avis Stades <no-reply@alexandrepy.fr>`) et
+  `APP_BASE_URL` (`https://recette.alexandrepy.fr/avis-stades`, base des liens envoyés par e-mail).
+  Les e-mails sont en texte brut : ils ne portent pas de pixel de suivi. À la première réception en recette,
+  vérifier que le lien de confirmation pointe directement vers l'application et non vers une redirection Brevo.
+  En local, Mailpit capture les e-mails : http://localhost:8025. Choix et limites : [ADR 0007](documentation/adr/0007-account-registration-safeguards.md).
+- **Bandeau et indexation** : la recette affiche un bandeau « Environnement de test » et demande aux moteurs
+  de recherche de ne pas l'indexer (`X-Robots-Tag: noindex, nofollow`).
 - **Identifiants** : secrets `CLEVER_TOKEN` et `CLEVER_SECRET`, variables `CLEVER_APP_ID` et `RECETTE_URL`,
   dans l'environnement GitHub « recette ».
 
