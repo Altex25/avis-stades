@@ -23,7 +23,7 @@ The platform is a single Spring Boot jar that serves the PWA (ADR 0002) and need
   | `CC_JAVA_VERSION` | `25` | Java version of the project |
   | `CC_MAVEN_PROFILES` | `frontend` | builds the PWA into the jar (ADR 0002) |
   | `CC_MAVEN_BUILD_GOAL` | `package -DskipTests` | tests already ran in CI; they need Docker |
-  | `CC_RUN_COMMAND` | `java -XX:MaxRAMPercentage=70 -jar ${APP_HOME}/backend/target/avis-stades.jar` | starts the jar, not Maven |
+  | `CC_RUN_COMMAND` | `java -XX:MaxRAMPercentage=50 -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -Xss512k -jar ${APP_HOME}/backend/target/avis-stades.jar` | starts the jar, not Maven, within 512 MiB |
   | `CC_HEALTH_CHECK_PATH` | `/avis-stades/actuator/health/readiness` | deployment succeeds only when the application is ready |
   | `SPRING_PROFILES_ACTIVE` | `recette` | reads the `POSTGRESQL_ADDON_*` variables |
 
@@ -58,6 +58,12 @@ The platform is a single Spring Boot jar that serves the PWA (ADR 0002) and need
   public Clever Cloud API, November 2026): about 2 € for the `nano` instance running about 10 hours on working
   days (6 € if it ran all month), a few cents per build on the `S` instance, plus the PostgreSQL plan (about 5 €,
   to be confirmed on the first invoice). Total: under 10 € per month.
+- The JVM must fit in the 512 MiB of the `nano` instance. With `MaxRAMPercentage=70`, the heap could reach 358 MiB
+  on top of about 180 MiB of classes, compiled code and threads: since US01, the instance killed the application
+  during start-up (#75). The heap is now capped at 256 MiB (half of the memory), only the C1 compiler runs and the
+  code cache and thread stacks are smaller, which keeps the memory committed by the JVM around 415 MiB, measured
+  with one CPU. Peak performance is slightly lower, which recette does not need. If the application grows past this
+  budget, the instance moves to `XS` (1 GiB), at about twice the cost.
 - The add-on provides a single database role that owns the database, used both by Flyway and by the application.
   Separating a migration role from a role limited to data access is left to production (T07).
 - TLS ends at the Clever Cloud proxy; the application reads the `X-Forwarded-*` headers so that HSTS and `Secure`
