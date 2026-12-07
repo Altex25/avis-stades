@@ -16,7 +16,7 @@ class PasswordPolicyTests {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "", "Court-1a", "Tribune-Nord", "tribune-nord7", "TRIBUNE-NORD7", "Supporters202",
-			"supportersdulosc202", "allez les sang et or ce soir", "aaaaaaaaaaaaaaaaaaaaaaaa" })
+			"supportersdulosc202", "allez les sang et or ce soir", "aaaaaaaaaaaaaaaaaaaaaaaa", "ABCDEFGHIJK1-ª" })
 	void refusesShortOrPoorPasswordsIncludingPassphrases(String password) {
 		assertThat(PasswordPolicy.isStrong(password)).isFalse();
 	}
@@ -27,9 +27,8 @@ class PasswordPolicyTests {
 
 		assertThat(PasswordPolicy.isTooLong(seventyTwoBytes)).isFalse();
 		assertThat(PasswordPolicy.isTooLong(seventyTwoBytes + "a")).isTrue();
-		assertThat(PasswordPolicy
-			.isStrong("Une très longue phrase de passe accentuée, écrite à l'été près du stade Félix-Bollaert"))
-			.isFalse();
+		assertThat(PasswordPolicy.isStrong("Tribune-Nord7" + "é".repeat(29) + "a")).isTrue();
+		assertThat(PasswordPolicy.isStrong("Tribune-Nord7" + "é".repeat(30))).isFalse();
 	}
 
 }

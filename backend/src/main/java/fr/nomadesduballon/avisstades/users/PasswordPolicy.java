@@ -23,8 +23,8 @@ final class PasswordPolicy {
 			return false;
 		}
 		int length = password.codePointCount(0, password.length());
-		boolean upper = password.codePoints().anyMatch(Character::isUpperCase);
-		boolean lower = password.codePoints().anyMatch(Character::isLowerCase);
+		boolean upper = password.codePoints().anyMatch(c -> Character.getType(c) == Character.UPPERCASE_LETTER);
+		boolean lower = password.codePoints().anyMatch(c -> Character.getType(c) == Character.LOWERCASE_LETTER);
 		boolean digit = password.codePoints().anyMatch(Character::isDigit);
 		boolean special = password.codePoints().anyMatch(c -> !Character.isLetterOrDigit(c));
 		return (length >= 12 && upper && lower && digit && special) || (length >= 14 && upper && lower && digit);

@@ -1,7 +1,7 @@
 import { isStrongPassword, isTooLongPassword } from './password-policy';
 
 describe('isStrongPassword', () => {
-  it.each(['Tribune-Nord7', 'Supporters2026Lens', 'allez les sang et or ce soir'])(
+  it.each(['Tribune-Nord7', 'Supporters2026Lens', 'Tribune-Nord7' + 'é'.repeat(29) + 'a'])(
     'accepts %s',
     (password) => expect(isStrongPassword(password)).toBe(true),
   );
@@ -14,9 +14,10 @@ describe('isStrongPassword', () => {
     'TRIBUNE-NORD7',
     'Supporters202',
     'supportersdulosc202',
+    'allez les sang et or ce soir',
     'a'.repeat(24),
-    'ab'.repeat(12),
-    'Une très longue phrase de passe accentuée, écrite à l’été près du stade Félix-Bollaert',
+    'ABCDEFGHIJK1-ª',
+    'Tribune-Nord7' + 'é'.repeat(30),
   ])('refuses %s', (password) => expect(isStrongPassword(password)).toBe(false));
 });
 
