@@ -6,6 +6,7 @@ import { VerifyEmail } from './account/verify-email';
 import { ResendLink } from './account/resend-link';
 import { TermsOfUse } from './pages/terms-of-use';
 import { NotFound } from './pages/not-found';
+import { StaffWorkspace } from './staff/staff-workspace';
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'Accueil' },
@@ -14,5 +15,17 @@ export const routes: Routes = [
   { path: 'verification', component: VerifyEmail, title: "Confirmation de l'adresse e-mail" },
   { path: 'nouveau-lien', component: ResendLink, title: 'Nouveau lien de confirmation' },
   { path: 'conditions-utilisation', component: TermsOfUse, title: "Conditions d'utilisation" },
+  {
+    path: 'moderation',
+    component: StaffWorkspace,
+    title: 'Espace modération',
+    data: { space: 'moderation' },
+  },
+  {
+    path: 'administration',
+    component: StaffWorkspace,
+    title: 'Administration',
+    data: { space: 'administration' },
+  },
   { path: '**', component: NotFound, title: 'Page introuvable' },
 ];

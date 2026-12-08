@@ -19,7 +19,7 @@ class AccountDetailsService implements UserDetailsService {
 	public UserDetails loadUserByUsername(String email) {
 		return accounts.findByNormalizedEmail(Account.normalizeEmail(email))
 			.map(account -> new SignedInAccount(account.getId(), account.getPseudo(), account.getPasswordHash(),
-					account.isVerified()))
+					account.isVerified(), account.getRole()))
 			.orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
 	}
 

@@ -16,6 +16,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 
 import fr.nomadesduballon.avisstades.MutableClock;
 import fr.nomadesduballon.avisstades.users.RegistrationAttemptedWithExistingEmail;
+import fr.nomadesduballon.avisstades.users.SecondFactorCodeRequested;
 import fr.nomadesduballon.avisstades.users.VerificationEmailRequested;
 
 class AccountEmailsTests {
@@ -61,6 +62,17 @@ class AccountEmailsTests {
 
 		clock.advance(Duration.ofDays(1));
 		emails.on(new RegistrationAttemptedWithExistingEmail("Julien", "julien@example.org"));
+		verify(mailSender, times(3)).send(any(SimpleMailMessage.class));
+	}
+
+	@Test
+	void sendsOneTimeCodesEvenOnceTheDailyCeilingIsReached() {
+		for (int attempt = 0; attempt < 3; attempt++) {
+			emails.on(new RegistrationAttemptedWithExistingEmail("Julien", "julien@example.org"));
+		}
+
+		emails.on(new SecondFactorCodeRequested("Sophie", "sophie@example.org", "482913"));
+
 		verify(mailSender, times(3)).send(any(SimpleMailMessage.class));
 	}
 

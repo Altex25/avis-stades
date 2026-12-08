@@ -37,6 +37,9 @@ class Account {
 
 	private Instant verifiedAt;
 
+	@Enumerated(EnumType.STRING)
+	private AccountRole role;
+
 	protected Account() {
 	}
 
@@ -46,6 +49,7 @@ class Account {
 		this.email = email;
 		this.passwordHash = passwordHash;
 		this.status = AccountStatus.UNVERIFIED;
+		this.role = AccountRole.MEMBER;
 		this.termsVersion = termsVersion;
 		this.termsAcceptedAt = now;
 		this.createdAt = now;
@@ -100,6 +104,14 @@ class Account {
 
 	String getPasswordHash() {
 		return passwordHash;
+	}
+
+	AccountRole getRole() {
+		return role;
+	}
+
+	void changeRole(AccountRole role) {
+		this.role = role;
 	}
 
 	AccountStatus getStatus() {

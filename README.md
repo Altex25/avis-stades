@@ -208,6 +208,21 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
   Les e-mails sont en texte brut : ils ne portent pas de pixel de suivi. À la première réception en recette,
   vérifier que le lien de confirmation pointe directement vers l'application et non vers une redirection Brevo.
   En local, Mailpit capture les e-mails : http://localhost:8025. Choix et limites : [ADR 0007](documentation/adr/0007-account-registration-safeguards.md).
+- **Clé des codes à usage unique** : variable `ONE_TIME_CODE_KEY` de l'application Clever Cloud, à créer
+  **avant le premier déploiement** qui contient la double authentification (sinon l'application refuse de
+  démarrer). Valeur aléatoire d'au moins 32 caractères, propre à chaque environnement, par exemple tirée par
+  `openssl rand -base64 48`. La changer invalide seulement les codes en cours. Choix et limites :
+  [ADR 0009](documentation/adr/0009-second-factor-for-staff.md).
+- **Premier administrateur** : une fois par environnement, après l'inscription et la confirmation de son adresse,
+  l'exploitant lui donne le rôle depuis la console PostgreSQL de l'add-on :
+
+  ```sql
+  UPDATE user_account SET role = 'ADMIN'
+  WHERE lower(email) = lower('adresse@exemple.fr') AND verified_at IS NOT NULL;
+  ```
+
+  La requête doit indiquer `UPDATE 1` ; `UPDATE 0` signifie que l'adresse est inconnue ou pas encore confirmée.
+  Le rôle s'applique à la connexion suivante. Les autres rôles seront attribués depuis l'application (US15).
 - **Bandeau et indexation** : la recette affiche un bandeau « Environnement de test » et demande aux moteurs
   de recherche de ne pas l'indexer (`X-Robots-Tag: noindex, nofollow`).
 - **Identifiants** : secrets `CLEVER_TOKEN` et `CLEVER_SECRET`, variables `CLEVER_APP_ID` et `RECETTE_URL`,
