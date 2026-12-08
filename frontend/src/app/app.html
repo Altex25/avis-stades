@@ -14,17 +14,47 @@
     <a routerLink="/" class="text-lg font-bold text-slate-900 no-underline hover:text-slate-900"
       >Avis Stades</a
     >
-    <nav aria-label="Compte">
-      <a
-        routerLink="/inscription"
-        routerLinkActive="font-bold"
-        ariaCurrentWhenActive="page"
-        class="text-sm font-medium"
-        >Créer un compte</a
-      >
+    <nav aria-label="Compte" class="flex flex-wrap items-center gap-4 text-sm font-medium">
+      @if (session.user(); as user) {
+        <span class="text-slate-900">{{ user.pseudo }}</span>
+        <button
+          type="button"
+          (click)="signOut()"
+          class="rounded text-blue-700 underline hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-blue-700"
+        >
+          Se déconnecter
+        </button>
+      } @else {
+        <a routerLink="/connexion" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+          >Se connecter</a
+        >
+        <a routerLink="/inscription" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+          >Créer un compte</a
+        >
+      }
     </nav>
   </div>
 </header>
 <main #content id="contenu" tabindex="-1" class="mx-auto max-w-[65rem] p-4 focus:outline-none">
+  @if (signOutFailed()) {
+    <p
+      #signOutFailed
+      role="alert"
+      tabindex="-1"
+      class="mb-4 rounded border border-red-700 bg-red-50 p-3 text-red-900 focus:outline-2 focus:outline-blue-700"
+    >
+      La déconnexion a échoué. Vérifiez votre connexion et réessayez.
+    </p>
+  }
+  @if (signedOut()) {
+    <p
+      #signedOut
+      role="status"
+      tabindex="-1"
+      class="mb-4 rounded border border-green-700 bg-green-50 p-3 text-green-900 focus:outline-2 focus:outline-blue-700"
+    >
+      Vous êtes déconnecté.
+    </p>
+  }
   <router-outlet />
 </main>

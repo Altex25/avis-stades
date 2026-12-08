@@ -79,7 +79,7 @@ class AccountRegistrationTests {
 	void createsAnUnverifiedAccountAndRequestsItsVerificationEmail() {
 		assertThat(register(pseudo, julien.toUpperCase(), STRONG_PASSWORD)).hasStatus(HttpStatus.ACCEPTED);
 
-		Account account = accounts.findByEmailIgnoreCase(julien).orElseThrow();
+		Account account = accounts.findByNormalizedEmail(julien).orElseThrow();
 		assertThat(account.getStatus()).isEqualTo(AccountStatus.UNVERIFIED);
 		assertThat(account.getEmail()).isEqualTo(julien);
 		assertThat(account.getPasswordHash()).startsWith("{bcrypt}").doesNotContain(STRONG_PASSWORD);
@@ -95,7 +95,7 @@ class AccountRegistrationTests {
 
 		assertThat(verify(lastToken())).hasStatus(HttpStatus.NO_CONTENT);
 
-		assertThat(accounts.findByEmailIgnoreCase(julien).orElseThrow().getStatus()).isEqualTo(AccountStatus.VERIFIED);
+		assertThat(accounts.findByNormalizedEmail(julien).orElseThrow().getStatus()).isEqualTo(AccountStatus.VERIFIED);
 	}
 
 	@Test
@@ -104,7 +104,7 @@ class AccountRegistrationTests {
 		clock.advance(AccountRegistration.LINK_VALIDITY.plusSeconds(1));
 
 		assertThat(verify(lastToken())).hasStatus(HttpStatus.GONE);
-		assertThat(accounts.findByEmailIgnoreCase(julien).orElseThrow().getStatus())
+		assertThat(accounts.findByNormalizedEmail(julien).orElseThrow().getStatus())
 			.isEqualTo(AccountStatus.UNVERIFIED);
 	}
 
@@ -153,7 +153,7 @@ class AccountRegistrationTests {
 
 		assertThat(register(pseudo, julien, STRONG_PASSWORD)).hasStatus(HttpStatus.ACCEPTED);
 
-		Account account = accounts.findByEmailIgnoreCase(julien).orElseThrow();
+		Account account = accounts.findByNormalizedEmail(julien).orElseThrow();
 		assertThat(account.getPseudo()).isEqualTo(pseudo);
 		assertThat(verify(intruderToken)).hasStatus(HttpStatus.GONE);
 		assertThat(verify(lastToken())).hasStatus(HttpStatus.NO_CONTENT);
@@ -258,8 +258,8 @@ class AccountRegistrationTests {
 		clock.advance(AccountRegistration.UNVERIFIED_RETENTION.plus(Duration.ofMinutes(1)));
 		registration.purge();
 
-		assertThat(accounts.findByEmailIgnoreCase(julien)).isEmpty();
-		assertThat(accounts.findByEmailIgnoreCase("confirme" + test + "@example.org")).isPresent();
+		assertThat(accounts.findByNormalizedEmail(julien)).isEmpty();
+		assertThat(accounts.findByNormalizedEmail("confirme" + test + "@example.org")).isPresent();
 	}
 
 	private MvcTestResult register(String pseudo, String email, String password) {

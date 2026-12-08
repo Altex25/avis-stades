@@ -77,8 +77,8 @@ class AccountRegistration {
 	void register(String pseudo, String email, String password) {
 		Instant now = clock.instant();
 		String normalizedPseudo = pseudo.strip();
-		String normalizedEmail = normalize(email);
-		Optional<Account> existing = accounts.findByEmailIgnoreCase(normalizedEmail);
+		String normalizedEmail = Account.normalizeEmail(email);
+		Optional<Account> existing = accounts.findByNormalizedEmail(normalizedEmail);
 		boolean ownPseudo = existing.filter(account -> !account.isVerified())
 			.map(account -> account.getPseudo().equalsIgnoreCase(normalizedPseudo))
 			.orElse(false);
@@ -133,7 +133,7 @@ class AccountRegistration {
 	 */
 	@Transactional
 	void resendVerificationEmail(String email) {
-		accounts.findByEmailIgnoreCase(normalize(email))
+		accounts.findByNormalizedEmail(Account.normalizeEmail(email))
 			.filter(account -> !account.isVerified())
 			.ifPresent(account -> {
 				tokens.deleteUnusedOf(account.getId());
@@ -179,10 +179,6 @@ class AccountRegistration {
 
 	private static String key(String pseudo) {
 		return pseudo.toLowerCase(Locale.ROOT);
-	}
-
-	private static String normalize(String email) {
-		return email.strip().toLowerCase(Locale.ROOT);
 	}
 
 }

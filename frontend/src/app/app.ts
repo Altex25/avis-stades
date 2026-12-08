@@ -5,18 +5,20 @@ import {
   Injector,
   afterNextRender,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { httpResource } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, pairwise } from 'rxjs';
+import { Session } from './account/session';
 
 interface EnvironmentDescription {
   name: string | null;
 }
 
-/** Application shell: skip link, test environment banner, header and main content area. */
+/** Application shell: skip link, test environment banner, header with the account links and main content area. */
 @Component({
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
@@ -24,13 +26,24 @@ interface EnvironmentDescription {
 })
 export class App {
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('content');
+  private readonly signedOutNotice = viewChild<ElementRef<HTMLElement>>('signedOut');
+  private readonly signOutFailedAlert = viewChild<ElementRef<HTMLElement>>('signOutFailed');
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+
+  protected readonly session = inject(Session);
+  protected readonly signedOut = signal(false);
+  protected readonly signOutFailed = signal(false);
 
   protected readonly environment = httpResource<EnvironmentDescription>(() => 'api/environment');
 
   constructor() {
-    inject(Router)
-      .events.pipe(
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      this.signedOut.set(false);
+      this.signOutFailed.set(false);
+    });
+    this.router.events
+      .pipe(
         filter((event) => event instanceof NavigationEnd),
         map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
         pairwise(),
@@ -51,6 +64,28 @@ export class App {
   protected skipToContent(event: Event, content: HTMLElement): void {
     event.preventDefault();
     content.focus();
+  }
+
+  /**
+   * Signs out, returns to the home page and announces it by moving the focus to the confirmation; a failure is
+   * announced the same way and leaves the user signed in.
+   */
+  protected async signOut(): Promise<void> {
+    this.signOutFailed.set(false);
+    try {
+      await this.session.signOut();
+    } catch {
+      this.signOutFailed.set(true);
+      afterNextRender(() => this.signOutFailedAlert()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+      return;
+    }
+    await this.router.navigateByUrl('/');
+    this.signedOut.set(true);
+    afterNextRender(() => this.signedOutNotice()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   /** Puts the focus on the heading of the new page, so that screen readers announce its name. */
