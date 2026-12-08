@@ -28,8 +28,8 @@
 
 | Scénario | Date | Version | Testeur | Résultat | Remarques |
 | --- | --- | --- | --- | --- | --- |
-| REC-01-01 | | | | | |
-| REC-01-02 | | | | | |
-| REC-01-03 | | | | | |
-| REC-01-04 | | | | | |
-| REC-01-05 | | | | | |
+| REC-01-01 | 07/12/2026 | 0.3.0-SNAPSHOT (aa60b7d) | Alexandre | Conforme | Message affiché et focalisé ; e-mail reçu de « Les Nomades du Ballon - Avis Stades » avec le sujet attendu. Premiers envois refusés par Brevo (adresse IP de Clever non autorisée), corrigé en autorisant les plages de sortie de Clever Cloud dans Brevo. |
+| REC-01-02 | 07/12/2026 | 0.3.0-SNAPSHOT (aa60b7d) | Alexandre | Conforme | Lien rouvert sans clic : rien n'est confirmé. Après le clic, message affiché et focalisé, jeton retiré de l'adresse. Lien de l'e-mail direct vers la recette, sans redirection Brevo. |
+| REC-01-03 | 08/12/2026 | 0.3.0-SNAPSHOT (aa60b7d) | Alexandre | Conforme | Lien déjà utilisé et jeton modifié refusés, message focalisé avec le lien vers le formulaire de nouveau lien. Nouveau lien reçu pour un compte non confirmé ; l'ancien est refusé. |
+| REC-01-04 | 08/12/2026 | 0.3.0-SNAPSHOT (aa60b7d) | Alexandre | Conforme | Même message qu'en REC-01-01 ; aucun nouveau compte ; e-mail « tentative d'inscription » reçu. |
+| REC-01-05 | 08/12/2026 | 0.3.0-SNAPSHOT (aa60b7d) | Alexandre | Conforme | Erreur sous le champ, champ invalide relié au message, résumé focalisé et annoncé ; vérifié au clavier avec un lecteur d'écran. |
