@@ -31,13 +31,22 @@ class SecondFactorRequiredEntryPoint implements AuthenticationEntryPoint {
 	public void commence(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException exception) throws IOException {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		String accountName = sanitizeForLog(authentication == null ? "unknown" : authentication.getName());
+		String requestUri = sanitizeForLog(request.getRequestURI());
+		String remoteAddress = sanitizeForLog(request.getRemoteAddr());
 		LOGGER.info("Second factor required for account {} on {} from {}",
-				authentication == null ? "unknown" : authentication.getName(), request.getRequestURI(),
-				request.getRemoteAddr());
+				accountName, requestUri, remoteAddress);
 		response.setStatus(HttpStatus.UNAUTHORIZED.value());
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
 		response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 		response.getWriter().write(BODY);
+	}
+
+	private static String sanitizeForLog(String value) {
+		if (value == null) {
+			return "null";
+		}
+		return value.replace('\r', '_').replace('\n', '_').replaceAll("\\p{Cntrl}", "_");
 	}
 
 }
