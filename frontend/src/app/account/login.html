@@ -1,0 +1,91 @@
+<div class="mx-auto max-w-[25rem] pt-6 md:pt-10">
+  <h1 class="text-2xl font-bold md:text-3xl">Se connecter</h1>
+  <p class="mt-2 text-slate-700">Pour donner votre avis sur un stade.</p>
+
+  @if (refusal() || summaryErrors().length > 0) {
+    <section #feedback tabindex="-1" aria-labelledby="feedback-title" class="error-summary mt-6">
+      <h2 id="feedback-title" class="font-semibold text-red-800">
+        {{ refusal() ?? 'Le formulaire contient des erreurs' }}
+      </h2>
+      @if (outcome()?.kind === 'unverified') {
+        <p class="mt-2 text-sm">
+          <a routerLink="/nouveau-lien">Recevoir un nouveau lien</a>
+        </p>
+      }
+      @if (summaryErrors().length > 0) {
+        <ul role="list" class="mt-2 list-disc space-y-2 pl-5 text-sm">
+          @for (error of summaryErrors(); track error.name) {
+            <li>
+              <a [href]="'#' + error.name" (click)="focusField($event, error.name)"
+                >{{ error.label }} : {{ error.message }}</a
+              >
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <form class="mt-6 space-y-4" novalidate (submit)="signIn($event)">
+    <div>
+      <label for="email" class="field-label">Adresse e-mail</label>
+      <input
+        id="email"
+        type="email"
+        autocomplete="username"
+        [formField]="form.email"
+        [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('email') ? 'email-error' : null"
+        class="field-input"
+      />
+      @if (fieldError('email'); as message) {
+        <p id="email-error" class="field-error">{{ message }}</p>
+      }
+    </div>
+    <div>
+      <label for="password" class="field-label">Mot de passe</label>
+      <div class="flex items-stretch gap-2">
+        <input
+          id="password"
+          [type]="passwordVisible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          [formField]="form.password"
+          [attr.aria-invalid]="fieldError('password') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('password') ? 'password-error' : null"
+          class="field-input"
+        />
+        <button
+          type="button"
+          aria-controls="password"
+          aria-label="Afficher le mot de passe"
+          [attr.aria-pressed]="passwordVisible()"
+          (click)="togglePasswordVisibility()"
+          class="mt-1 shrink-0 rounded border border-slate-400 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700"
+        >
+          Afficher
+        </button>
+      </div>
+      @if (fieldError('password'); as message) {
+        <p id="password-error" class="field-error">{{ message }}</p>
+      }
+    </div>
+    <div class="pt-2">
+      <button
+        type="submit"
+        [attr.aria-disabled]="form().submitting() ? 'true' : null"
+        class="btn-primary w-full"
+      >
+        Se connecter
+      </button>
+      <p role="status" class="mt-2 text-center text-sm text-slate-700">
+        @if (form().submitting()) {
+          Connexion en cours…
+        }
+      </p>
+    </div>
+  </form>
+
+  <p class="mt-6 border-t border-slate-200 pt-4 text-center text-slate-700">
+    Pas encore de compte ? <a routerLink="/inscription">Créer un compte</a>
+  </p>
+</div>

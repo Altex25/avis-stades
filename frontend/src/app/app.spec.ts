@@ -6,6 +6,7 @@ import { Router, TitleStrategy, provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { PageTitleStrategy } from './shell/page-title-strategy';
+import { Session } from './account/session';
 
 describe('App', () => {
   let http: HttpTestingController;
@@ -96,5 +97,94 @@ describe('App', () => {
 
     expect(document.activeElement).toBe(link);
     fixture.nativeElement.remove();
+  });
+
+  async function signInAs(pseudo: string) {
+    const signingIn = TestBed.inject(Session).signIn('julien@example.org', 'Tribune-Nord7');
+    http.expectOne({ method: 'POST', url: 'api/session' }).flush({ pseudo });
+    await signingIn;
+  }
+
+  it('offers sign-in and registration links to an anonymous visitor', async () => {
+    const fixture = await render(null);
+    const nav = (fixture.nativeElement as HTMLElement).querySelector('nav[aria-label=Compte]')!;
+
+    const links = [...nav.querySelectorAll('a')].map((link) => [
+      link.textContent?.trim(),
+      link.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['Se connecter', '/connexion'],
+      ['Créer un compte', '/inscription'],
+    ]);
+    expect(nav.querySelector('button')).toBeNull();
+    fixture.nativeElement.remove();
+  });
+
+  it('shows the pseudo and a sign-out button once signed in', async () => {
+    const fixture = await render(null);
+    await signInAs('Julien');
+    fixture.detectChanges();
+    const nav = (fixture.nativeElement as HTMLElement).querySelector('nav[aria-label=Compte]')!;
+
+    expect(nav.textContent).toContain('Julien');
+    expect(nav.querySelector('button')!.textContent?.trim()).toBe('Se déconnecter');
+    expect(nav.querySelectorAll('a')).toHaveLength(0);
+    fixture.nativeElement.remove();
+  });
+
+  it('announces the sign-out and returns home', async () => {
+    const fixture = await render(null);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/conditions-utilisation');
+    await signInAs('Julien');
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    page.querySelector<HTMLButtonElement>('nav[aria-label=Compte] button')!.click();
+    http
+      .expectOne({ method: 'POST', url: 'api/session/logout' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('api/session').flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    http.expectOne('api/stadiums').flush([]);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/');
+    const notice = page.querySelector<HTMLElement>('main [role=status]')!;
+    expect(notice.textContent?.trim()).toBe('Vous êtes déconnecté.');
+    expect(document.activeElement).toBe(notice);
+    expect(page.querySelector('nav[aria-label=Compte] a')!.textContent?.trim()).toBe(
+      'Se connecter',
+    );
+    page.remove();
+  });
+
+  it('says so and keeps the user signed in when the sign-out fails', async () => {
+    const fixture = await render(null);
+    await signInAs('Julien');
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    page.querySelector<HTMLButtonElement>('nav[aria-label=Compte] button')!.click();
+    http.expectOne({ method: 'POST', url: 'api/session/logout' }).error(new ProgressEvent('error'));
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const alert = page.querySelector<HTMLElement>('[role=alert]')!;
+    expect(alert.textContent?.trim()).toBe(
+      'La déconnexion a échoué. Vérifiez votre connexion et réessayez.',
+    );
+    expect(document.activeElement).toBe(alert);
+    expect(page.querySelector('nav[aria-label=Compte] button')!.textContent?.trim()).toBe(
+      'Se déconnecter',
+    );
+    page.remove();
   });
 });

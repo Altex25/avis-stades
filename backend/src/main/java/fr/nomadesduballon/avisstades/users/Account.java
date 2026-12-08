@@ -1,6 +1,7 @@
 package fr.nomadesduballon.avisstades.users;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 import jakarta.persistence.Entity;
@@ -48,6 +49,14 @@ class Account {
 		this.termsVersion = termsVersion;
 		this.termsAcceptedAt = now;
 		this.createdAt = now;
+	}
+
+	/**
+	 * The form in which e-mail addresses are stored and compared: without surrounding spaces and in lower case, the
+	 * same for registration, sign-in and the slowdown of failed sign-ins.
+	 */
+	static String normalizeEmail(String email) {
+		return email.strip().toLowerCase(Locale.ROOT);
 	}
 
 	static Account register(String pseudo, String email, String passwordHash, String termsVersion, Instant now) {

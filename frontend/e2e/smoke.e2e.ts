@@ -53,6 +53,7 @@ test.describe('single deployable', () => {
   });
 
   for (const [path, heading] of [
+    ['connexion', 'Se connecter'],
     ['verification?jeton=exemple', "Confirmation de l'adresse e-mail"],
     ['nouveau-lien', 'Recevoir un nouveau lien de confirmation'],
     ['conditions-utilisation', "Conditions d'utilisation"],

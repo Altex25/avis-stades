@@ -163,4 +163,12 @@ describe('Register', () => {
     expect(summary()!.textContent).toContain('Trop de tentatives');
     expect(document.activeElement).toBe(summary());
   });
+
+  it('offers to sign in to someone who already has an account', async () => {
+    const { page } = await render();
+
+    const link = page.querySelector<HTMLAnchorElement>('a[href="/connexion"]')!;
+    expect(link.textContent?.trim()).toBe('Se connecter');
+    expect(link.parentElement!.textContent).toContain('Déjà inscrit ?');
+  });
 });
