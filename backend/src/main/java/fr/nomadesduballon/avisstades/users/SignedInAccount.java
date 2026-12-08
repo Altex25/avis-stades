@@ -11,11 +11,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 /**
  * Account as seen by Spring Security. Its user name is the account identifier, so that neither logs nor the
- * session hold the e-mail address, and its password hash is erased once the password is checked.
+ * session hold the e-mail address, and its password hash is erased once the password is checked. Its role, read at
+ * sign-in, gives its authorities: an administrator is also a moderator.
  */
 final class SignedInAccount implements UserDetails, CredentialsContainer {
-
-	private static final List<GrantedAuthority> AUTHORITIES = List.of(new SimpleGrantedAuthority("ROLE_USER"));
 
 	private final UUID id;
 
@@ -23,13 +22,16 @@ final class SignedInAccount implements UserDetails, CredentialsContainer {
 
 	private final boolean verified;
 
+	private final AccountRole role;
+
 	private String passwordHash;
 
-	SignedInAccount(UUID id, String pseudo, String passwordHash, boolean verified) {
+	SignedInAccount(UUID id, String pseudo, String passwordHash, boolean verified, AccountRole role) {
 		this.id = id;
 		this.pseudo = pseudo;
 		this.passwordHash = passwordHash;
 		this.verified = verified;
+		this.role = role;
 	}
 
 	UUID id() {
@@ -38,6 +40,10 @@ final class SignedInAccount implements UserDetails, CredentialsContainer {
 
 	String pseudo() {
 		return pseudo;
+	}
+
+	AccountRole role() {
+		return role;
 	}
 
 	@Override
@@ -52,7 +58,11 @@ final class SignedInAccount implements UserDetails, CredentialsContainer {
 
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {
-		return AUTHORITIES;
+		return switch (role) {
+			case MEMBER -> List.of(new SimpleGrantedAuthority("ROLE_MEMBER"));
+			case MODERATOR -> List.of(new SimpleGrantedAuthority("ROLE_MODERATOR"));
+			case ADMIN -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_MODERATOR"));
+		};
 	}
 
 	@Override

@@ -7,6 +7,7 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -25,6 +26,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.event.RecordApplicationEvents;
@@ -42,7 +45,7 @@ class SessionTests {
 
 	private static final AtomicInteger SEQUENCE = new AtomicInteger();
 
-	private static final String PASSWORD = "Tribune-Nord7";
+	private static final String PASSWORD = SignedInTestSupport.PASSWORD;
 
 	@Autowired
 	MockMvcTester mvc;
@@ -83,6 +86,43 @@ class SessionTests {
 			.bodyJson()
 			.extractingPath("$.pseudo")
 			.isEqualTo(pseudo);
+	}
+
+	@Test
+	void describesTheRoleAndNoSecondFactorAfterSignIn() {
+		createAccount(julien, true);
+
+		MvcTestResult result = signIn(julien, PASSWORD, new MockHttpSession());
+
+		assertThat(result).hasStatus(HttpStatus.OK).bodyJson().extractingPath("$.role").isEqualTo("MEMBER");
+		assertThat(result).bodyJson().extractingPath("$.secondFactor").isEqualTo(false);
+		MvcTestResult current = currentSession(session(result));
+		assertThat(current).bodyJson().extractingPath("$.role").isEqualTo("MEMBER");
+		assertThat(current).bodyJson().extractingPath("$.secondFactor").isEqualTo(false);
+		assertThat(authorities(session(result))).containsExactlyInAnyOrder("ROLE_MEMBER",
+				FactorGrantedAuthority.PASSWORD_AUTHORITY);
+	}
+
+	@Test
+	void givesAModeratorTheModeratorRole() {
+		createAccount(julien, true, AccountRole.MODERATOR);
+
+		MvcTestResult result = signIn(julien, PASSWORD, new MockHttpSession());
+
+		assertThat(result).hasStatus(HttpStatus.OK).bodyJson().extractingPath("$.role").isEqualTo("MODERATOR");
+		assertThat(authorities(session(result))).containsExactlyInAnyOrder("ROLE_MODERATOR",
+				FactorGrantedAuthority.PASSWORD_AUTHORITY);
+	}
+
+	@Test
+	void givesAnAdminBothAdminAndModeratorRoles() {
+		createAccount(julien, true, AccountRole.ADMIN);
+
+		MvcTestResult result = signIn(julien, PASSWORD, new MockHttpSession());
+
+		assertThat(result).hasStatus(HttpStatus.OK).bodyJson().extractingPath("$.role").isEqualTo("ADMIN");
+		assertThat(authorities(session(result))).containsExactlyInAnyOrder("ROLE_ADMIN", "ROLE_MODERATOR",
+				FactorGrantedAuthority.PASSWORD_AUTHORITY);
 	}
 
 	@Test
@@ -307,10 +347,7 @@ class SessionTests {
 	}
 
 	private static Cookie renewedCsrfCookie(MvcTestResult result) {
-		return Arrays.stream(result.getResponse().getCookies())
-			.filter(cookie -> cookie.getName().equals("XSRF-TOKEN"))
-			.reduce((first, second) -> second)
-			.orElseThrow();
+		return SignedInTestSupport.renewedCsrfCookie(result);
 	}
 
 	private void failFiveTimes(String email) {
@@ -320,48 +357,48 @@ class SessionTests {
 	}
 
 	private void createAccount(String email, boolean verified) {
-		Account account = Account.register(pseudo, email, passwordEncoder.encode(PASSWORD), "2026-12-01",
-				clock.instant());
-		if (verified) {
-			account.verify(clock.instant());
-		}
-		accounts.save(account);
+		createAccount(email, verified, AccountRole.MEMBER);
+	}
+
+	private void createAccount(String email, boolean verified, AccountRole role) {
+		support().createAccount(pseudo, email, verified, role);
 	}
 
 	private MvcTestResult signIn(String email, String password, MockHttpSession session) {
-		return signIn(email, password, session, csrfCookie());
+		return support().signIn(email, password, session);
 	}
 
 	private MvcTestResult signIn(String email, String password, MockHttpSession session, Cookie csrf) {
-		return mvc.post()
-			.uri("/api/session")
-			.with(request -> {
-				request.setRemoteAddr(client);
-				request.setRequestedSessionId(session.getId());
-				return request;
-			})
-			.session(session)
-			.cookie(csrf)
-			.header("X-XSRF-TOKEN", csrf.getValue())
-			.contentType(MediaType.APPLICATION_JSON)
-			.content(credentials(email, password))
-			.exchange();
+		return support().signIn(email, password, session, csrf);
 	}
 
 	private MvcTestResult currentSession(MockHttpSession session) {
-		return mvc.get().uri("/api/session").session(session).exchange();
+		return support().currentSession(session);
 	}
 
 	private Cookie csrfCookie() {
-		return mvc.get().uri("/").exchange().getResponse().getCookie("XSRF-TOKEN");
+		return support().csrfCookie();
+	}
+
+	private static List<String> authorities(MockHttpSession session) {
+		return SignedInTestSupport.securityContext(session)
+			.getAuthentication()
+			.getAuthorities()
+			.stream()
+			.map(GrantedAuthority::getAuthority)
+			.toList();
 	}
 
 	private static MockHttpSession session(MvcTestResult result) {
-		return (MockHttpSession) result.getRequest().getSession(false);
+		return SignedInTestSupport.session(result);
 	}
 
 	private static String credentials(String email, String password) {
 		return "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password);
+	}
+
+	private SignedInTestSupport support() {
+		return new SignedInTestSupport(mvc, accounts, passwordEncoder, clock, client);
 	}
 
 }

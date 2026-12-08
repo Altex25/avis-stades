@@ -23,17 +23,6 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.context.SecurityContextHolderStrategy;
-import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
-import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
-import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -42,9 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Sign-in and current session. Attempts are slowed down after repeated failures ({@link LoginThrottle}) and logged
- * with a fingerprint of the address, never the address or the password. A successful sign-in gets a new session
- * identifier and a new CSRF token, then its security context is saved in the HTTP session; sign-out is handled by
- * Spring Security.
+ * with a fingerprint of the address, never the address or the password. A successful sign-in is stored by
+ * {@link SignedInSessions}; sign-out is handled by Spring Security.
  */
 @RestController
 @RequestMapping("/api/session")
@@ -58,20 +46,12 @@ class SessionController {
 
 	private final LoginThrottle throttle;
 
-	private final SessionAuthenticationStrategy changeSessionId = new ChangeSessionIdAuthenticationStrategy();
+	private final SignedInSessions signedInSessions;
 
-	private final SessionAuthenticationStrategy renewCsrfToken;
-
-	private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
-
-	private final SecurityContextHolderStrategy securityContextHolder = SecurityContextHolder
-		.getContextHolderStrategy();
-
-	SessionController(AuthenticationManager authenticationManager, CsrfTokenRepository csrfTokenRepository,
-			Clock clock) {
+	SessionController(AuthenticationManager authenticationManager, SignedInSessions signedInSessions, Clock clock) {
 		this.authenticationManager = authenticationManager;
+		this.signedInSessions = signedInSessions;
 		this.throttle = new LoginThrottle(clock);
-		this.renewCsrfToken = new CsrfAuthenticationStrategy(csrfTokenRepository);
 	}
 
 	@PostMapping
@@ -104,22 +84,16 @@ class SessionController {
 		throttle.recordSuccess(addressKey, client);
 		SignedInAccount account = (SignedInAccount) authentication.getPrincipal();
 		LOGGER.info("Sign-in succeeded for account {}", account.id());
-		changeSessionId.onAuthentication(authentication, http, response);
-		renewCsrfToken.onAuthentication(authentication, http, response);
-		sendRenewedCsrfToken(http);
-		SecurityContext context = securityContextHolder.createEmptyContext();
-		context.setAuthentication(authentication);
-		securityContextHolder.setContext(context);
-		securityContextRepository.saveContext(context, http, response);
-		return new SessionView(account.pseudo());
+		signedInSessions.save(authentication, http, response);
+		return SessionView.of(authentication);
 	}
 
 	@GetMapping
-	ResponseEntity<SessionView> current(@AuthenticationPrincipal SignedInAccount account) {
-		if (account == null) {
+	ResponseEntity<SessionView> current(Authentication authentication) {
+		if (authentication == null || !(authentication.getPrincipal() instanceof SignedInAccount)) {
 			return ResponseEntity.noContent().build();
 		}
-		return ResponseEntity.ok(new SessionView(account.pseudo()));
+		return ResponseEntity.ok(SessionView.of(authentication));
 	}
 
 	/**
@@ -138,14 +112,6 @@ class SessionController {
 	}
 
 	/**
-	 * Generates the renewed CSRF token now, so that its cookie is sent with the sign-in response and the PWA's next
-	 * request already carries it.
-	 */
-	private static void sendRenewedCsrfToken(HttpServletRequest http) {
-		((CsrfToken) http.getAttribute(CsrfToken.class.getName())).getToken();
-	}
-
-	/**
 	 * Sign-in form.
 	 *
 	 * @param email e-mail address of the account, whatever its case
@@ -158,8 +124,16 @@ class SessionController {
 	 * Signed-in user, as shown by the PWA.
 	 *
 	 * @param pseudo public name of the account
+	 * @param role role of the account, read at sign-in
+	 * @param secondFactor whether the session has been confirmed with a one-time code
 	 */
-	record SessionView(String pseudo) {
+	record SessionView(String pseudo, AccountRole role, boolean secondFactor) {
+
+		static SessionView of(Authentication authentication) {
+			SignedInAccount account = (SignedInAccount) authentication.getPrincipal();
+			return new SessionView(account.pseudo(), account.role(), SignedInSessions.hasSecondFactor(authentication));
+		}
+
 	}
 
 }

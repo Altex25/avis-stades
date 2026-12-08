@@ -16,6 +16,16 @@
     >
     <nav aria-label="Compte" class="flex flex-wrap items-center gap-4 text-sm font-medium">
       @if (session.user(); as user) {
+        @if (user.role === 'MODERATOR' || user.role === 'ADMIN') {
+          <a routerLink="/moderation" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+            >Modération</a
+          >
+        }
+        @if (user.role === 'ADMIN') {
+          <a routerLink="/administration" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+            >Administration</a
+          >
+        }
         <span class="text-slate-900">{{ user.pseudo }}</span>
         <button
           type="button"

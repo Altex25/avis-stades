@@ -14,11 +14,13 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 import fr.nomadesduballon.avisstades.users.RegistrationAttemptedWithExistingEmail;
+import fr.nomadesduballon.avisstades.users.SecondFactorCodeRequested;
 import fr.nomadesduballon.avisstades.users.VerificationEmailRequested;
 
 /**
  * Sends the e-mails of the account life cycle once the transaction that requested them has committed, within a
- * daily ceiling kept below the quota of the e-mail provider.
+ * daily ceiling kept below the quota of the e-mail provider. One-time codes are counted but always sent: anyone can
+ * trigger the other e-mails, and reaching the ceiling must not lock the team out of moderation.
  */
 @Component
 class AccountEmails {
@@ -67,6 +69,23 @@ class AccountEmails {
 	}
 
 	@ApplicationModuleListener
+	void on(SecondFactorCodeRequested event) {
+		sendRegardlessOfCeiling(event.email(), "Avis Stades, Les Nomades du Ballon : votre code de confirmation", """
+				Bonjour %s,
+
+				Voici votre code pour confirmer votre connexion à l'espace de modération ou d'administration
+				d'Avis Stades :
+
+				%s
+
+				Ce code est valable 5 minutes et ne peut servir qu'une fois.
+				Si vous n'êtes pas à l'origine de cette demande, prévenez un administrateur de l'association.
+
+				Les Nomades du Ballon
+				""".formatted(event.pseudo(), event.code()));
+	}
+
+	@ApplicationModuleListener
 	void on(RegistrationAttemptedWithExistingEmail event) {
 		send(event.email(), "Avis Stades, Les Nomades du Ballon : tentative d'inscription avec votre adresse", """
 				Bonjour %s,
@@ -84,6 +103,15 @@ class AccountEmails {
 			LOG.warn("E-mail not sent: daily ceiling of {} e-mails reached", dailyCeiling);
 			return;
 		}
+		mail(to, subject, text);
+	}
+
+	private void sendRegardlessOfCeiling(String to, String subject, String text) {
+		withinDailyCeiling();
+		mail(to, subject, text);
+	}
+
+	private void mail(String to, String subject, String text) {
 		SimpleMailMessage message = new SimpleMailMessage();
 		message.setFrom(from);
 		message.setTo(to);

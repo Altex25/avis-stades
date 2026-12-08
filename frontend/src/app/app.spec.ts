@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Title } from '@angular/platform-browser';
-import { Router, TitleStrategy, provideRouter } from '@angular/router';
+import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { PageTitleStrategy } from './shell/page-title-strategy';
@@ -17,7 +17,7 @@ describe('App', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter(routes),
+        provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: PageTitleStrategy },
       ],
     }).compileComponents();
@@ -99,11 +99,64 @@ describe('App', () => {
     fixture.nativeElement.remove();
   });
 
-  async function signInAs(pseudo: string) {
+  async function signInAs(pseudo: string, role = 'MEMBER') {
     const signingIn = TestBed.inject(Session).signIn('julien@example.org', 'Tribune-Nord7');
-    http.expectOne({ method: 'POST', url: 'api/session' }).flush({ pseudo });
+    http
+      .expectOne({ method: 'POST', url: 'api/session' })
+      .flush({ pseudo, role, secondFactor: false });
     await signingIn;
   }
+
+  async function staffLinks(role: string) {
+    const fixture = await render(null);
+    await signInAs('Sophie', role);
+    fixture.detectChanges();
+    const nav = (fixture.nativeElement as HTMLElement).querySelector('nav[aria-label=Compte]')!;
+    const links = [...nav.querySelectorAll('a')].map((link) => [
+      link.textContent?.trim(),
+      link.getAttribute('href'),
+    ]);
+    fixture.nativeElement.remove();
+    return links;
+  }
+
+  it('shows the moderation link to a moderator', async () => {
+    expect(await staffLinks('MODERATOR')).toEqual([['Modération', '/moderation']]);
+  });
+
+  it('shows both staff links to an admin', async () => {
+    expect(await staffLinks('ADMIN')).toEqual([
+      ['Modération', '/moderation'],
+      ['Administration', '/administration'],
+    ]);
+  });
+
+  it('opens each staff space from its route', async () => {
+    const fixture = await render(null);
+    const loading = TestBed.inject(Session).load();
+    http.expectOne('api/session').flush(null, { status: 204, statusText: 'No Content' });
+    await loading;
+    const router = TestBed.inject(Router);
+    const page = fixture.nativeElement as HTMLElement;
+
+    await router.navigateByUrl('/moderation');
+    await fixture.whenStable();
+    expect(TestBed.inject(Title).getTitle()).toBe('Espace modération · Avis Stades');
+    expect(page.querySelector('main h1')!.textContent?.trim()).toBe('Espace modération');
+
+    await router.navigateByUrl('/administration');
+    await fixture.whenStable();
+    expect(TestBed.inject(Title).getTitle()).toBe('Administration · Avis Stades');
+    expect(page.querySelector('main h1')!.textContent?.trim()).toBe('Administration');
+    expect(page.querySelector('main')!.textContent).toContain(
+      'Connectez-vous pour accéder à cet espace.',
+    );
+    page.remove();
+  });
+
+  it('shows no staff link to a member', async () => {
+    expect(await staffLinks('MEMBER')).toEqual([]);
+  });
 
   it('offers sign-in and registration links to an anonymous visitor', async () => {
     const fixture = await render(null);

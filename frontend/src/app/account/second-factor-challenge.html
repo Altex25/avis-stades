@@ -1,0 +1,103 @@
+<div class="mx-auto max-w-[25rem]">
+  <h1 #title tabindex="-1" class="text-2xl font-bold md:text-3xl">Confirmez votre connexion</h1>
+  <p role="alert" class="sr-only">{{ expiryAnnouncement() }}</p>
+  @if (maskedEmail(); as address) {
+    <p id="code-sent" class="mt-2 text-slate-700">
+      Nous avons envoyé un code à 6 chiffres à {{ address }}. Il expire dans 5 minutes.
+    </p>
+  } @else {
+    <p class="mt-2 text-slate-700">{{ explanation() }}</p>
+  }
+
+  @if (feedback(); as current) {
+    <section
+      #feedback
+      id="code-feedback"
+      tabindex="-1"
+      aria-labelledby="code-feedback-title"
+      class="error-summary mt-6"
+    >
+      <h2 id="code-feedback-title" class="font-semibold text-red-800">{{ current.message }}</h2>
+      @if (current.renew) {
+        <button
+          type="button"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="sendCode()"
+          class="btn-primary mt-3"
+        >
+          Demander un nouveau code
+        </button>
+      }
+    </section>
+  }
+
+  @if (maskedEmail()) {
+    <form class="mt-6 space-y-4" novalidate (submit)="confirm($event)">
+      <div>
+        <label for="one-time-code" class="field-label">Code reçu par e-mail</label>
+        <input
+          #codeField
+          id="one-time-code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          aria-required="true"
+          [value]="code()"
+          (input)="updateCode($event)"
+          [attr.aria-invalid]="feedback()?.aboutField ? 'true' : null"
+          [attr.aria-describedby]="describedBy()"
+          class="field-input text-center font-mono text-2xl tracking-[0.5em]"
+        />
+      </div>
+      <div class="pt-2">
+        <button
+          type="submit"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          class="btn-primary w-full"
+        >
+          Valider
+        </button>
+        <p role="status" class="mt-2 text-center text-sm text-slate-700">
+          @if (busy() === 'checking') {
+            Vérification en cours…
+          } @else if (busy() === 'sending') {
+            Envoi en cours…
+          }
+        </p>
+      </div>
+    </form>
+    @if (resendCountdown(); as countdown) {
+      <p class="mt-6 border-t border-slate-200 pt-4 text-center text-slate-700">
+        Pas reçu ? Renvoyer le code dans {{ countdown }}
+      </p>
+    } @else {
+      <p class="mt-6 border-t border-slate-200 pt-4 text-center text-slate-700">
+        Pas reçu ?
+        <button
+          type="button"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="sendCode()"
+          class="font-medium text-blue-700 underline hover:text-blue-800 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        >
+          Renvoyer le code
+        </button>
+      </p>
+    }
+  } @else {
+    <div class="mt-6">
+      <button
+        type="button"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+        (click)="sendCode()"
+        class="btn-primary w-full"
+      >
+        M'envoyer un code
+      </button>
+      <p role="status" class="mt-2 text-center text-sm text-slate-700">
+        @if (busy() === 'sending') {
+          Envoi en cours…
+        }
+      </p>
+    </div>
+  }
+</div>
