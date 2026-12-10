@@ -195,10 +195,12 @@ les appels `/avis-stades/api` et `/avis-stades/actuator` à l'API lancée à l'�
 La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recette.alexandrepy.fr/avis-stades/
 ([ADR 0006](documentation/adr/0006-hosting-on-clever-cloud.md)).
 
-- **Déploiement continu** : chaque fusion sur `develop` dont la CI est verte est déployée par le workflow
-  « Deploy recette », qui attend la sonde de santé puis lance le test de fumée sur l'URL publique.
+- **Déploiement à la demande** : la recette n'est pas mise à jour à chaque fusion. Pour y déployer `develop`,
+  lancer le workflow « Deploy recette » (onglet Actions de GitHub, « Run workflow » sur `develop`) ou
+  `gh workflow run "Deploy recette" --ref develop`. Il refuse un commit dont la CI n'est pas verte, attend la
+  sonde de santé puis lance le test de fumée sur l'URL publique.
 - **Arrêt le soir** : le workflow « Recette power » arrête la recette chaque soir à 19 h UTC. Pour la relancer,
-  exécuter ce workflow avec l'action `start` (onglet Actions de GitHub) ou fusionner une nouvelle PR.
+  exécuter ce workflow avec l'action `start` ou lancer un déploiement.
 - **Profil Spring** : `recette`, qui lit les variables `POSTGRESQL_ADDON_*` fournies par l'add-on PostgreSQL.
 - **E-mails** : envoyés par le relais SMTP de Brevo (société française, données dans l'UE). Variables de
   l'application Clever Cloud : `MAIL_USERNAME` et `MAIL_PASSWORD` (identifiant et clé SMTP Brevo),
