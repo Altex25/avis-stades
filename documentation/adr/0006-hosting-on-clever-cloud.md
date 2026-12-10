@@ -1,4 +1,4 @@
-# ADR 0006 — Hosting on Clever Cloud, with continuous deployment to recette
+# ADR 0006 — Hosting on Clever Cloud, with on-demand deployment to recette
 
 - Status: accepted
 - Date: 2026-11-16
@@ -35,10 +35,11 @@ The platform is a single Spring Boot jar that serves the PWA (ADR 0002) and need
 - **Database**: PostgreSQL 17 add-on, plan XXS Tiny, linked to the application, which injects the connection
   variables. PostGIS is one of the default extensions; the first Flyway migration enables it. The connection
   requires TLS (`sslmode=require`).
-- **Continuous deployment** (`.github/workflows/deploy-recette.yml`): when the CI workflow succeeds on a push to
-  `develop`, the job checks out that commit, pushes it with Clever Tools, waits for the readiness probe, then runs
-  the Playwright smoke test against the public recette URL. A commit that is no longer the tip of `develop` is
-  not deployed, so a late CI run cannot roll recette back.
+- **On-demand deployment** (`.github/workflows/deploy-recette.yml`): the workflow is started by hand on
+  `develop`. It refuses a commit whose CI run on `develop` is not green, pushes the commit with Clever Tools,
+  waits for the readiness probe, then runs the Playwright smoke test against the public recette URL. Until
+  December 2026 every green merge on `develop` was deployed automatically; recette now changes only when someone
+  chooses to deploy, so that a test campaign is not interrupted by a merge and fewer builds run.
 - **Credentials**: `CLEVER_TOKEN` and `CLEVER_SECRET` are secrets of the GitHub environment `recette`, which only
   accepts deployments from `develop`; `CLEVER_APP_ID` and `RECETTE_URL` are variables of that environment. The
   secrets are given to the single step that calls Clever Tools, never to the steps that install or run npm
@@ -46,7 +47,7 @@ The platform is a single Spring Boot jar that serves the PWA (ADR 0002) and need
   updated by Dependabot. These tokens give access to the whole Clever Cloud account: production (T07) goes to a
   separate organisation, with its own deployment credentials.
 - **Sobriety** (`.github/workflows/recette-power.yml`): recette is stopped every evening at 19:00 UTC and started
-  again by any deployment or by running the workflow manually with `start`.
+  again by a deployment or by running the workflow manually with `start`.
 
 ## Consequences
 

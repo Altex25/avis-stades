@@ -1,14 +1,11 @@
 name: Deploy recette
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [develop]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: recette
@@ -17,11 +14,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to recette
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop') ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -31,34 +24,31 @@ jobs:
       RECETTE_URL: ${{ vars.RECETTE_URL }}
       NG_CLI_ANALYTICS: "false"
     steps:
+      - name: Require a green CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --commit "$GITHUB_SHA" \
+            --event push --limit 1 --json conclusion -q '.[0].conclusion')
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::CI is not green on $GITHUB_SHA (${conclusion:-not finished})."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Skip a commit that is no longer the tip of develop
-        id: freshness
-        run: |
-          if git merge-base --is-ancestor "$(git rev-parse origin/develop)" HEAD; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "A newer commit is on develop; its own run deploys it."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.freshness.outputs.deploy == 'true'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
             .github/deploy/package-lock.json
             frontend/package-lock.json
-      - if: steps.freshness.outputs.deploy == 'true'
-        name: Install Clever Tools
+      - name: Install Clever Tools
         working-directory: .github/deploy
         run: npm ci --ignore-scripts
-      - if: steps.freshness.outputs.deploy == 'true'
-        name: Deploy the checked-out commit
+      - name: Deploy the checked-out commit
         env:
           CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
           CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
@@ -68,22 +58,19 @@ jobs:
           "$clever" link "$CLEVER_APP_ID"
           git switch --create recette-deploy
           "$clever" deploy --branch recette-deploy --force --same-commit-policy restart --quiet
-      - if: steps.freshness.outputs.deploy == 'true'
-        name: Wait for the health probe
+      - name: Wait for the health probe
         run: |
           for _ in $(seq 1 60); do
             curl -sf "$RECETTE_URL/actuator/health/readiness" && exit 0
             sleep 5
           done
           exit 1
-      - if: steps.freshness.outputs.deploy == 'true'
-        name: Install the smoke test
+      - name: Install the smoke test
         working-directory: frontend
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - if: steps.freshness.outputs.deploy == 'true'
-        name: Run the smoke test against recette
+      - name: Run the smoke test against recette
         working-directory: frontend
         env:
           E2E_BASE_URL: ${{ vars.RECETTE_URL }}
