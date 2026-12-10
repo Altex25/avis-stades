@@ -36,7 +36,8 @@ The platform is a single Spring Boot jar that serves the PWA (ADR 0002) and need
   variables. PostGIS is one of the default extensions; the first Flyway migration enables it. The connection
   requires TLS (`sslmode=require`).
 - **On-demand deployment** (`.github/workflows/deploy-recette.yml`): the workflow is started by hand on
-  `develop`. It refuses a commit whose CI run on `develop` is not green, pushes the commit with Clever Tools,
+  `develop`. It refuses a commit whose CI run on `develop` is not green, or that is no longer the tip of `develop`
+  (re-running an old run would roll recette back), pushes the commit with Clever Tools,
   waits for the readiness probe, then runs the Playwright smoke test against the public recette URL. Until
   December 2026 every green merge on `develop` was deployed automatically; recette now changes only when someone
   chooses to deploy, so that a test campaign is not interrupted by a merge and fewer builds run.
