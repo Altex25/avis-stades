@@ -57,6 +57,7 @@ describe('Login', () => {
     expect(page.querySelector('#password')!.getAttribute('autocomplete')).toBe('current-password');
     const register = page.querySelector<HTMLAnchorElement>('a[href="/inscription"]')!;
     expect(register.textContent?.trim()).toBe('Créer un compte');
+    expect(register.classList).toContain('btn-secondary');
   });
 
   it('signs in and returns home', async () => {

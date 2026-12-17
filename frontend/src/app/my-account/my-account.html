@@ -2,7 +2,7 @@
   <h1 class="text-2xl font-bold md:text-3xl">Mon compte</h1>
   @if (visitor()) {
     <p class="mt-3 text-slate-700">Connectez-vous pour voir votre compte.</p>
-    <p class="mt-6"><a routerLink="/connexion">Se connecter</a></p>
+    <p class="mt-6"><a routerLink="/connexion" class="btn-secondary">Se connecter</a></p>
   } @else if (account(); as current) {
     <section
       aria-labelledby="profile-heading"

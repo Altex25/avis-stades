@@ -96,6 +96,7 @@ describe('AccountDeletion', () => {
     expect(back.getAttribute('href')).toBe('/mon-compte');
     expect(back.textContent?.replace(/\s+/g, ' ').trim()).toBe('← Mon compte');
     expect(back.querySelector('[aria-hidden=true]')!.textContent?.trim()).toBe('←');
+    expect(back.classList).toContain('btn-secondary');
     expect(page.textContent?.replace(/\s+/g, ' ')).toContain(
       'Votre compte, votre adresse e-mail et tout ce que vous avez déposé sont effacés. Votre pseudo reste réservé 7 jours, puis il est libéré. Cette action est définitive.',
     );
@@ -224,6 +225,9 @@ describe('AccountDeletion', () => {
     const { page } = await render(false);
 
     expect(page.textContent).toContain('Connectez-vous pour voir votre compte.');
+    const link = page.querySelector<HTMLAnchorElement>('a[href="/connexion"]')!;
+    expect(link.textContent?.trim()).toBe('Se connecter');
+    expect(link.classList).toContain('btn-secondary');
     expect(page.querySelector('form')).toBeNull();
   });
 });

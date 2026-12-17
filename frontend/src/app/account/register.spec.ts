@@ -169,6 +169,7 @@ describe('Register', () => {
 
     const link = page.querySelector<HTMLAnchorElement>('a[href="/connexion"]')!;
     expect(link.textContent?.trim()).toBe('Se connecter');
+    expect(link.classList).toContain('btn-secondary');
     expect(link.parentElement!.textContent).toContain('Déjà inscrit ?');
   });
 });

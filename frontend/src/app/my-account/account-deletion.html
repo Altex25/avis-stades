@@ -1,11 +1,13 @@
 <div class="mx-auto max-w-xl pt-6 md:pt-10">
   <p>
-    <a routerLink="/mon-compte"><span aria-hidden="true">←</span> Mon compte</a>
+    <a routerLink="/mon-compte" class="btn-secondary"
+      ><span aria-hidden="true">←</span> Mon compte</a
+    >
   </p>
   <h1 class="mt-4 text-2xl font-bold md:text-3xl">Supprimer mon compte</h1>
   @if (visitor()) {
     <p class="mt-3 text-slate-700">Connectez-vous pour voir votre compte.</p>
-    <p class="mt-6"><a routerLink="/connexion">Se connecter</a></p>
+    <p class="mt-6"><a routerLink="/connexion" class="btn-secondary">Se connecter</a></p>
   } @else {
     <p class="mt-3 text-slate-700">
       Votre compte, votre adresse e-mail et tout ce que vous avez déposé sont effacés. Votre pseudo
