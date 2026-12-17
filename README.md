@@ -219,12 +219,15 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
   l'exploitant lui donne le rôle depuis la console PostgreSQL de l'add-on :
 
   ```sql
-  UPDATE user_account SET role = 'ADMIN'
+  UPDATE user_account SET role = 'ADMIN', role_changed_at = now()
   WHERE lower(email) = lower('adresse@exemple.fr') AND verified_at IS NOT NULL;
   ```
 
   La requête doit indiquer `UPDATE 1` ; `UPDATE 0` signifie que l'adresse est inconnue ou pas encore confirmée.
-  Le rôle s'applique à la connexion suivante. Les autres rôles seront attribués depuis l'application (US15).
+  Le rôle s'applique dès la requête suivante. Cette commande ne sert qu'à amorcer l'environnement : ensuite, les
+  administrateurs donnent et retirent les rôles depuis la page « Administration » de l'application, chaque
+  changement étant journalisé et annoncé par e-mail au titulaire. Choix et limites :
+  [ADR 0010](documentation/adr/0010-account-roles.md).
 - **Bandeau et indexation** : la recette affiche un bandeau « Environnement de test » et demande aux moteurs
   de recherche de ne pas l'indexer (`X-Robots-Tag: noindex, nofollow`).
 - **Identifiants** : secrets `CLEVER_TOKEN` et `CLEVER_SECRET`, variables `CLEVER_APP_ID` et `RECETTE_URL`,

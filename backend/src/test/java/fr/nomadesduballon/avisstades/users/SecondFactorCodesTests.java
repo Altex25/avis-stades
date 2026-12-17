@@ -224,7 +224,7 @@ class SecondFactorCodesTests {
 	private UUID createAccount(String pseudo, String email) {
 		Account account = Account.register(pseudo, email, "{noop}unused", "2026-12-01", clock.instant());
 		account.verify(clock.instant());
-		account.changeRole(AccountRole.MODERATOR);
+		account.changeRole(AccountRole.MODERATOR, clock.instant());
 		return accounts.save(account).getId();
 	}
 
