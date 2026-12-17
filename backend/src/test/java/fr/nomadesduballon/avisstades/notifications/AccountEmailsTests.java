@@ -1,7 +1,9 @@
 package fr.nomadesduballon.avisstades.notifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -12,10 +14,12 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import fr.nomadesduballon.avisstades.MutableClock;
+import fr.nomadesduballon.avisstades.users.AccountDeletionEmailRequested;
 import fr.nomadesduballon.avisstades.users.AccountRoleChanged;
 import fr.nomadesduballon.avisstades.users.RegistrationAttemptedWithExistingEmail;
 import fr.nomadesduballon.avisstades.users.SecondFactorCodeRequested;
@@ -129,6 +133,49 @@ class AccountEmailsTests {
 	@Test
 	void keepsTheAddressOutOfTheRoleChangeDescription() {
 		assertThat(roleChanged("MEMBER", "ADMIN").toString()).doesNotContain("sophie@example.org");
+	}
+
+	@Test
+	void confirmsTheDeletion() {
+		emails.on(new AccountDeletionEmailRequested("Marc", "marc@example.org", Instant.parse("2026-12-17T17:30:00Z")));
+
+		SimpleMailMessage message = sent();
+		assertThat(message.getTo()).containsExactly("marc@example.org");
+		assertThat(message.getSubject())
+			.isEqualTo("Avis Stades, Les Nomades du Ballon : votre compte a été supprimé");
+		assertThat(message.getText()).isEqualTo("""
+				Bonjour Marc,
+
+				Le 17 décembre 2026 à 18 h 30, votre compte Avis Stades a été supprimé à votre demande, avec tout ce qui y était rattaché.
+
+				Vous pouvez créer un nouveau compte avec la même adresse quand vous le souhaitez. Votre pseudo restera indisponible pendant 7 jours.
+
+				Si vous n'êtes pas à l'origine de cette suppression, prévenez le bureau de l'association.
+
+				Les Nomades du Ballon
+				""");
+	}
+
+	@Test
+	void sendsTheDeletionConfirmationEvenAboveTheDailyCeiling() {
+		for (int attempt = 0; attempt < 3; attempt++) {
+			emails.on(new RegistrationAttemptedWithExistingEmail("Julien", "julien@example.org"));
+		}
+
+		emails.on(new AccountDeletionEmailRequested("Marc", "marc@example.org", clock.instant()));
+
+		verify(mailSender, times(3)).send(any(SimpleMailMessage.class));
+	}
+
+	@Test
+	void keepsTheAddressOutOfADeliveryFailure() {
+		doThrow(new MailSendException("550 5.1.1 <marc@example.org>: Recipient address rejected")).when(mailSender)
+			.send(any(SimpleMailMessage.class));
+
+		assertThatThrownBy(() -> emails
+			.on(new AccountDeletionEmailRequested("Marc", "marc@example.org", clock.instant())))
+			.hasMessageNotContaining("marc@example.org")
+			.hasNoCause();
 	}
 
 	private static AccountRoleChanged roleChanged(String previousRole, String newRole) {

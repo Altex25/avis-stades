@@ -9,6 +9,8 @@ import { NotFound } from './pages/not-found';
 import { StaffWorkspace } from './staff/staff-workspace';
 import { RoleManagement } from './admin/role-management';
 import { AccountRoleForm } from './admin/account-role-form';
+import { MyAccountPage } from './my-account/my-account';
+import { AccountDeletion } from './my-account/account-deletion';
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'Accueil' },
@@ -16,6 +18,8 @@ export const routes: Routes = [
   { path: 'connexion', component: Login, title: 'Se connecter' },
   { path: 'verification', component: VerifyEmail, title: "Confirmation de l'adresse e-mail" },
   { path: 'nouveau-lien', component: ResendLink, title: 'Nouveau lien de confirmation' },
+  { path: 'mon-compte', component: MyAccountPage, title: 'Mon compte' },
+  { path: 'mon-compte/suppression', component: AccountDeletion, title: 'Supprimer mon compte' },
   { path: 'conditions-utilisation', component: TermsOfUse, title: "Conditions d'utilisation" },
   {
     path: 'moderation',

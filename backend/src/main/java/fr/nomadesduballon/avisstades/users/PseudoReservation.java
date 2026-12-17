@@ -1,6 +1,7 @@
 package fr.nomadesduballon.avisstades.users;
 
 import java.time.Instant;
+import java.util.Locale;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -23,6 +24,17 @@ class PseudoReservation {
 	PseudoReservation(String pseudoKey, Instant expiresAt) {
 		this.pseudoKey = pseudoKey;
 		this.expiresAt = expiresAt;
+	}
+
+	/**
+	 * Key of a pseudo: the pseudo in lower case, so that a reservation holds whatever the case.
+	 */
+	static String key(String pseudo) {
+		return pseudo.toLowerCase(Locale.ROOT);
+	}
+
+	Instant getExpiresAt() {
+		return expiresAt;
 	}
 
 }

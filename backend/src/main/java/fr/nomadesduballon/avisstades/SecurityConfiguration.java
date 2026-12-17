@@ -31,7 +31,7 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
  * code is answered with a problem detail that the PWA recognises, and members are refused without being asked for
  * a code. Before any rule is applied, the users module brings the session up to date with the stored account, so
  * that a change of role counts from the next request. The CSRF token is kept
- * in a cookie readable by the PWA, and renewed on sign-in. Signing out invalidates the session, deletes its cookie
+ * in a cookie readable by the PWA, and renewed on sign-in. A signed-in user reads and deletes their own account. Signing out invalidates the session, deletes its cookie
  * and answers without content. A test environment asks search engines not to index it.
  */
 @Configuration(proxyBeanMethods = false)
@@ -63,6 +63,8 @@ class SecurityConfiguration {
 			.permitAll()
 			.requestMatchers(HttpMethod.GET, "/api/session").permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/session/code", "/api/session/code/verification").authenticated()
+			.requestMatchers(HttpMethod.GET, "/api/account").authenticated()
+			.requestMatchers(HttpMethod.POST, "/api/account/deletion").authenticated()
 			.requestMatchers("/api/moderation/**").access(moderators.hasRole("MODERATOR"))
 			.requestMatchers("/api/admin/**").access(admins.hasRole("ADMIN"))
 			.requestMatchers("/api/**").denyAll()

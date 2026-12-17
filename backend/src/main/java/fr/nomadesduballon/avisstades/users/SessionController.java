@@ -3,7 +3,6 @@ package fr.nomadesduballon.avisstades.users;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -48,10 +47,11 @@ class SessionController {
 
 	private final SignedInSessions signedInSessions;
 
-	SessionController(AuthenticationManager authenticationManager, SignedInSessions signedInSessions, Clock clock) {
+	SessionController(AuthenticationManager authenticationManager, SignedInSessions signedInSessions,
+			LoginThrottle throttle) {
 		this.authenticationManager = authenticationManager;
 		this.signedInSessions = signedInSessions;
-		this.throttle = new LoginThrottle(clock);
+		this.throttle = throttle;
 	}
 
 	@PostMapping

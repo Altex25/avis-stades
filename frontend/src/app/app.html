@@ -26,7 +26,9 @@
             >Administration</a
           >
         }
-        <span class="text-slate-900">{{ user.pseudo }}</span>
+        <a routerLink="/mon-compte" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+          >{{ user.pseudo }}<span class="sr-only">, mon compte</span></a
+        >
         <button
           type="button"
           (click)="signOut()"
@@ -56,14 +58,14 @@
       La déconnexion a échoué. Vérifiez votre connexion et réessayez.
     </p>
   }
-  @if (signedOut()) {
+  @if (notice.message(); as message) {
     <p
-      #signedOut
+      #shellNotice
       role="status"
       tabindex="-1"
       class="mb-4 rounded border border-green-700 bg-green-50 p-3 text-green-900 focus:outline-2 focus:outline-blue-700"
     >
-      Vous êtes déconnecté.
+      {{ message }}
     </p>
   }
   <router-outlet />

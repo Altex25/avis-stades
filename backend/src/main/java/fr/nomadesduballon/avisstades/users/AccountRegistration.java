@@ -3,7 +3,6 @@ package fr.nomadesduballon.avisstades.users;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -98,7 +97,7 @@ class AccountRegistration {
 			requestVerificationEmail(account);
 		}
 		else if (existing.get().isVerified()) {
-			reservations.save(new PseudoReservation(key(normalizedPseudo), now.plus(UNVERIFIED_RETENTION)));
+			reservations.save(new PseudoReservation(PseudoReservation.key(normalizedPseudo), now.plus(UNVERIFIED_RETENTION)));
 			Account account = existing.get();
 			if (recipientLimiter.tryAcquire(account.getEmail())) {
 				events.publishEvent(new RegistrationAttemptedWithExistingEmail(account.getPseudo(), account.getEmail()));
@@ -158,7 +157,7 @@ class AccountRegistration {
 
 	private boolean isTaken(String pseudo, Instant now) {
 		return accounts.existsByPseudoIgnoreCase(pseudo)
-				|| reservations.existsByPseudoKeyAndExpiresAtAfter(key(pseudo), now);
+				|| reservations.existsByPseudoKeyAndExpiresAtAfter(PseudoReservation.key(pseudo), now);
 	}
 
 	private void requestVerificationEmail(Account account) {
@@ -175,10 +174,6 @@ class AccountRegistration {
 			.build()
 			.toUriString();
 		events.publishEvent(new VerificationEmailRequested(account.getPseudo(), account.getEmail(), link));
-	}
-
-	private static String key(String pseudo) {
-		return pseudo.toLowerCase(Locale.ROOT);
 	}
 
 }

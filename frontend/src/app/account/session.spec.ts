@@ -41,6 +41,17 @@ describe('Session', () => {
     expect(session.user()).toBeNull();
   });
 
+  it('forgets the user without a request', async () => {
+    const loading = session.load();
+    http.expectOne('api/session').flush({ pseudo: 'Julien' });
+    await loading;
+
+    session.forget();
+
+    expect(session.user()).toBeNull();
+    expect(session.loaded()).toBe(true);
+  });
+
   it('tells when the session has been read', async () => {
     expect(session.loaded()).toBe(false);
 

@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  effect,
   inject,
   signal,
   viewChild,
@@ -13,12 +14,16 @@ import { httpResource } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, pairwise } from 'rxjs';
 import { Session } from './account/session';
+import { ShellNotice } from './shell/shell-notice';
 
 interface EnvironmentDescription {
   name: string | null;
 }
 
-/** Application shell: skip link, test environment banner, header with the account links and main content area. */
+/**
+ * Application shell: skip link, test environment banner, header with the account links and main content area,
+ * which starts with the confirmation of the last action ({@link ShellNotice}) and moves the focus to it.
+ */
 @Component({
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
@@ -26,21 +31,28 @@ interface EnvironmentDescription {
 })
 export class App {
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('content');
-  private readonly signedOutNotice = viewChild<ElementRef<HTMLElement>>('signedOut');
+  private readonly noticeElement = viewChild<ElementRef<HTMLElement>>('shellNotice');
   private readonly signOutFailedAlert = viewChild<ElementRef<HTMLElement>>('signOutFailed');
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
 
   protected readonly session = inject(Session);
-  protected readonly signedOut = signal(false);
+  protected readonly notice = inject(ShellNotice);
   protected readonly signOutFailed = signal(false);
 
   protected readonly environment = httpResource<EnvironmentDescription>(() => 'api/environment');
 
   constructor() {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
-      this.signedOut.set(false);
+      this.notice.clear();
       this.signOutFailed.set(false);
+    });
+    effect(() => {
+      if (this.notice.message()) {
+        afterNextRender(() => this.noticeElement()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
+      }
     });
     this.router.events
       .pipe(
@@ -82,10 +94,7 @@ export class App {
       return;
     }
     await this.router.navigateByUrl('/');
-    this.signedOut.set(true);
-    afterNextRender(() => this.signedOutNotice()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
+    this.notice.announce('Vous êtes déconnecté.');
   }
 
   /**
