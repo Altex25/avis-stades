@@ -1,7 +1,9 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { AccountRole, Session, SignedInUser } from '../account/session';
 import { StaffWorkspace } from './staff-workspace';
 
@@ -110,7 +112,7 @@ describe('StaffWorkspace', () => {
     await signedInAs('ADMIN');
     const { page, settle, heading } = await render('administration');
     http
-      .expectOne('api/admin/workspace')
+      .expectOne('api/admin/team')
       .flush({ code: 'second-factor-required' }, secondFactorRequired);
     await settle();
     [...page.querySelectorAll('button')]
@@ -134,11 +136,12 @@ describe('StaffWorkspace', () => {
     await settle();
     expect(document.activeElement).toBe(page.querySelector('h1'));
 
-    http.expectOne({ method: 'GET', url: 'api/admin/workspace' }).flush({});
+    http.expectOne({ method: 'GET', url: 'api/admin/team' }).flush([]);
     await settle();
 
     expect(heading()).toBe('Administration');
-    expect(page.textContent).toContain('Cet espace accueillera la gestion des rôles des comptes.');
+    expect(page.querySelector('router-outlet')).not.toBeNull();
+    expect(page.textContent).not.toContain('Cet espace accueillera');
     expect(document.activeElement).toBe(page.querySelector('h1'));
   });
 
@@ -170,7 +173,7 @@ describe('StaffWorkspace', () => {
     const { page } = await render('administration');
 
     expect(page.textContent).toContain('Cet espace est réservé aux administrateurs.');
-    http.expectNone('api/admin/workspace');
+    http.expectNone('api/admin/team');
   });
 
   it('invitesAVisitorToSignIn', async () => {
@@ -202,5 +205,79 @@ describe('StaffWorkspace', () => {
     expect(page.querySelector('[role=alert]')!.textContent).toContain(
       'Le service est momentanément indisponible.',
     );
+  });
+});
+
+@Component({ template: '<p>Page fille</p>' })
+class ChildPage {}
+
+describe('StaffWorkspace in the administration routes', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter(
+          [
+            {
+              path: 'administration',
+              component: StaffWorkspace,
+              data: { space: 'administration' },
+              children: [
+                { path: '', component: ChildPage, title: 'Administration' },
+                { path: 'comptes/:id', component: ChildPage, title: 'Rôle du compte' },
+              ],
+            },
+          ],
+          withComponentInputBinding(),
+        ),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const loading = TestBed.inject(Session).load();
+    http
+      .expectOne('api/session')
+      .flush({ pseudo: 'Karim', role: 'ADMIN', secondFactor: true } satisfies SignedInUser);
+    await loading;
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => http.verify());
+
+  async function open(url: string): Promise<HTMLElement> {
+    await harness.navigateByUrl(url);
+    http.match('api/admin/team').forEach((request) => request.flush([]));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    return harness.routeNativeElement!;
+  }
+
+  const heading = (page: HTMLElement) =>
+    page.querySelector('h1')!.textContent!.replace(/\s+/g, ' ').trim();
+
+  it('names the account page in the heading', async () => {
+    expect(heading(await open('/administration'))).toBe('Administration');
+    expect(heading(await open('/administration/comptes/42'))).toBe(
+      'Administration : rôle du compte',
+    );
+  });
+
+  it('closes the open space when the administrator loses the role', async () => {
+    const page = await open('/administration');
+    expect(page.textContent).toContain('Page fille');
+
+    const loading = TestBed.inject(Session).load();
+    http
+      .expectOne('api/session')
+      .flush({ pseudo: 'Karim', role: 'MODERATOR', secondFactor: true } satisfies SignedInUser);
+    await loading;
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(page.textContent).toContain('Cet espace est réservé aux administrateurs.');
+    expect(page.textContent).not.toContain('Page fille');
   });
 });

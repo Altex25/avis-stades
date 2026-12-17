@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import jakarta.servlet.http.Cookie;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +26,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import fr.nomadesduballon.avisstades.MutableClock;
 import fr.nomadesduballon.avisstades.TestcontainersConfiguration;
+import fr.nomadesduballon.avisstades.users.SignedInTestSupport.SignedIn;
 
 @Import({ TestcontainersConfiguration.class, AccountRegistrationTests.Clocks.class })
 @SpringBootTest
@@ -40,7 +39,7 @@ class StaffAccessTests {
 
 	private static final String MODERATION = "/api/moderation/workspace";
 
-	private static final String ADMINISTRATION = "/api/admin/workspace";
+	private static final String ADMINISTRATION = "/api/admin/team";
 
 	@Autowired
 	MockMvcTester mvc;
@@ -156,31 +155,15 @@ class StaffAccessTests {
 	}
 
 	private MockHttpSession confirmedSession(AccountRole role) {
-		SignedIn signedIn = signIn(role);
-		MvcTestResult sent = support().post("/api/session/code", "{}", signedIn.session(), signedIn.csrf());
-		assertThat(sent).hasStatus(HttpStatus.ACCEPTED);
-		String code = events.stream(SecondFactorCodeRequested.class)
-			.reduce((first, second) -> second)
-			.orElseThrow()
-			.code();
-		MvcTestResult confirmed = support().post("/api/session/code/verification",
-				"{\"code\":\"%s\"}".formatted(code), signedIn.session(), signedIn.csrf());
-		assertThat(confirmed).hasStatus(HttpStatus.OK);
-		return SignedInTestSupport.session(confirmed);
+		return support().confirmed(signIn(role), events).session();
 	}
 
 	private SignedIn signIn(AccountRole role) {
-		support().createAccount("Staff" + test, email, true, role);
-		MvcTestResult result = support().signIn(email, SignedInTestSupport.PASSWORD, new MockHttpSession());
-		assertThat(result).hasStatus(HttpStatus.OK);
-		return new SignedIn(SignedInTestSupport.session(result), SignedInTestSupport.renewedCsrfCookie(result));
+		return support().signedIn("Staff" + test, email, role);
 	}
 
 	private SignedInTestSupport support() {
 		return new SignedInTestSupport(mvc, accounts, passwordEncoder, clock, "10.4.0." + test);
-	}
-
-	private record SignedIn(MockHttpSession session, Cookie csrf) {
 	}
 
 }

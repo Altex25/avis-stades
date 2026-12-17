@@ -7,6 +7,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { PageTitleStrategy } from './shell/page-title-strategy';
 import { Session } from './account/session';
+import { AdminNotice } from './admin/admin-notice';
 
 describe('App', () => {
   let http: HttpTestingController;
@@ -96,6 +97,43 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(document.activeElement).toBe(link);
+    fixture.nativeElement.remove();
+  });
+
+  it('leaves the focus where the new page put it', async () => {
+    const fixture = await render(null);
+    const loading = TestBed.inject(Session).load();
+    http.expectOne('api/session').flush({ pseudo: 'Karim', role: 'ADMIN', secondFactor: true });
+    await loading;
+    const router = TestBed.inject(Router);
+    const settle = async () => {
+      for (let round = 0; round < 3; round++) {
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+      }
+    };
+    await router.navigateByUrl('/administration/comptes/j1');
+    await settle();
+    http.expectOne('api/admin/team').flush([]);
+    await settle();
+    http.expectOne('api/admin/accounts/j1').flush({
+      id: 'j1',
+      pseudo: 'julien_v',
+      maskedEmail: 'j•••@orange.fr',
+      role: 'MEMBER',
+      registeredAt: '2026-10-03T10:00:00Z',
+      roleChangedAt: null,
+    });
+    await settle();
+
+    TestBed.inject(AdminNotice).announce('julien_v a maintenant le rôle modérateur.');
+    await router.navigateByUrl('/administration');
+    await settle();
+    http.expectOne('api/admin/team').flush([]);
+    http.expectOne('api/admin/role-changes').flush([]);
+    await settle();
+
+    expect(document.activeElement?.id).toBe('role-confirmation');
     fixture.nativeElement.remove();
   });
 

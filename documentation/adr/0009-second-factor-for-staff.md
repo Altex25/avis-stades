@@ -52,7 +52,8 @@ the choice.
   - the code and the future password reset (US14) reach the same mailbox: whoever controls the mailbox of a team
     member can take over the account. US14 must at least warn the team member and void the confirmed sessions;
   - the role is read at sign-in: a role withdrawn stays active in sessions already open until they end. US15 must end
-    the sessions of an account whose role changes;
+    the sessions of an account whose role changes. US15 chose instead to read the role again on every request and
+    to ask for a new code after any change of role (ADR 0010);
   - the code travels in clear in the `event_publication` table between the commit and the sending of the e-mail, as
     the confirmation links of US01 do; the row is deleted once the e-mail is sent;
   - two code requests sent at the same instant by one account may both pass the delay check; the cap is a nuisance
@@ -61,7 +62,7 @@ the choice.
   e-mails, and reaching the ceiling must not lock the team out of moderation. They are already bounded per account
   (five an hour, a day's lock after repeated failures), and the team is small.
 - The first administrator is designated once by the operator with an SQL update documented in the README; US15 then
-  lets administrators assign roles from the application.
+  lets administrators assign roles from the application (ADR 0010).
 - The PWA counts the five minutes from the moment the code is received, so that a wrong device clock cannot shorten
   them; the server remains the authority on expiry.
 - A later story using Spring Security's own sign-in filters (passkeys, for example) will have to add
