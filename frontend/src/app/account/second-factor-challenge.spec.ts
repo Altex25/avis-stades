@@ -262,6 +262,7 @@ describe('SecondFactorChallenge', () => {
     vi.advanceTimersByTime(42_000);
     await settle();
     expect(button('Renvoyer le code')).toBeDefined();
+    expect(button('Renvoyer le code')!.classList).toContain('btn-secondary');
   });
 
   it('reportsTooManyCodeRequests', async () => {

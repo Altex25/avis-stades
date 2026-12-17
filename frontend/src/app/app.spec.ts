@@ -81,6 +81,11 @@ describe('App', () => {
     await fixture.whenStable();
     expect(document.activeElement?.tagName).toBe('H1');
     expect(document.activeElement?.textContent).toContain('Page introuvable');
+    const home = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'main a[href="/"]',
+    )!;
+    expect(home.textContent?.trim()).toBe("Retour à l'accueil");
+    expect(home.classList).toContain('btn-secondary');
     fixture.nativeElement.remove();
   });
 
@@ -162,6 +167,18 @@ describe('App', () => {
     expect(await staffLinks('MODERATOR')).toEqual([['Modération', '/moderation']]);
   });
 
+  it('draws every header control as a secondary button for an admin', async () => {
+    const fixture = await render(null);
+    await signInAs('Sophie', 'ADMIN');
+    fixture.detectChanges();
+    const nav = (fixture.nativeElement as HTMLElement).querySelector('nav[aria-label=Compte]')!;
+
+    const controls = [...nav.querySelectorAll('a, button')];
+    expect(controls).toHaveLength(4);
+    controls.forEach((control) => expect(control.classList).toContain('btn-secondary'));
+    fixture.nativeElement.remove();
+  });
+
   it('shows both staff links to an admin', async () => {
     expect(await staffLinks('ADMIN')).toEqual([
       ['Modération', '/moderation'],
@@ -222,6 +239,9 @@ describe('App', () => {
     expect(nav.textContent).toContain('Julien');
     expect(nav.querySelector('button')!.textContent?.trim()).toBe('Se déconnecter');
     expect(nav.querySelectorAll('a')).toHaveLength(1);
+    nav
+      .querySelectorAll('a, button')
+      .forEach((control) => expect(control.classList).toContain('btn-secondary'));
     fixture.nativeElement.remove();
   });
 

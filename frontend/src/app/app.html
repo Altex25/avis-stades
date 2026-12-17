@@ -14,28 +14,34 @@
     <a routerLink="/" class="text-lg font-bold text-slate-900 no-underline hover:text-slate-900"
       >Avis Stades</a
     >
-    <nav aria-label="Compte" class="flex flex-wrap items-center gap-4 text-sm font-medium">
+    <nav aria-label="Compte" class="flex flex-wrap items-center gap-2 text-sm font-medium">
       @if (session.user(); as user) {
         @if (user.role === 'MODERATOR' || user.role === 'ADMIN') {
-          <a routerLink="/moderation" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+          <a
+            routerLink="/moderation"
+            routerLinkActive="font-bold"
+            ariaCurrentWhenActive="page"
+            class="btn-secondary"
             >Modération</a
           >
         }
         @if (user.role === 'ADMIN') {
-          <a routerLink="/administration" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+          <a
+            routerLink="/administration"
+            routerLinkActive="font-bold"
+            ariaCurrentWhenActive="page"
+            class="btn-secondary"
             >Administration</a
           >
         }
-        <a routerLink="/mon-compte" routerLinkActive="font-bold" ariaCurrentWhenActive="page"
+        <a
+          routerLink="/mon-compte"
+          routerLinkActive="font-bold"
+          ariaCurrentWhenActive="page"
+          class="btn-secondary"
           >{{ user.pseudo }}<span class="sr-only">, mon compte</span></a
         >
-        <button
-          type="button"
-          (click)="signOut()"
-          class="rounded text-blue-700 underline hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-blue-700"
-        >
-          Se déconnecter
-        </button>
+        <button type="button" (click)="signOut()" class="btn-secondary">Se déconnecter</button>
       } @else {
         <a
           routerLink="/connexion"

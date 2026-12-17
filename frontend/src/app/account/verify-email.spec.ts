@@ -42,6 +42,9 @@ describe('VerifyEmail', () => {
 
     expect(page.querySelector('button')!.textContent).toContain('Confirmer mon adresse');
     http.expectNone('api/accounts/verifications');
+    const home = page.querySelector<HTMLAnchorElement>('a[href="/"]')!;
+    expect(home.textContent?.trim()).toBe("Retour à l'accueil");
+    expect(home.classList).toContain('btn-secondary');
   });
 
   it('keeps the button while sending, then moves the focus to the result', async () => {
