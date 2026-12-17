@@ -3,7 +3,10 @@ package fr.nomadesduballon.avisstades.notifications;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,19 +16,25 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import fr.nomadesduballon.avisstades.users.AccountRoleChanged;
 import fr.nomadesduballon.avisstades.users.RegistrationAttemptedWithExistingEmail;
 import fr.nomadesduballon.avisstades.users.SecondFactorCodeRequested;
 import fr.nomadesduballon.avisstades.users.VerificationEmailRequested;
 
 /**
  * Sends the e-mails of the account life cycle once the transaction that requested them has committed, within a
- * daily ceiling kept below the quota of the e-mail provider. One-time codes are counted but always sent: anyone can
- * trigger the other e-mails, and reaching the ceiling must not lock the team out of moderation.
+ * daily ceiling kept below the quota of the e-mail provider. One-time codes and notices of a new role are counted but
+ * always sent: anyone can trigger the other e-mails, and reaching the ceiling must neither lock the team out of
+ * moderation nor hide a change of role from the holder of the account.
  */
 @Component
 class AccountEmails {
 
 	private static final Logger LOG = LoggerFactory.getLogger(AccountEmails.class);
+
+	private static final DateTimeFormatter CHANGE_DATE = DateTimeFormatter
+		.ofPattern("d MMMM yyyy 'à' HH 'h' mm", Locale.FRENCH)
+		.withZone(ZoneId.of("Europe/Paris"));
 
 	private final JavaMailSender mailSender;
 
@@ -83,6 +92,40 @@ class AccountEmails {
 
 				Les Nomades du Ballon
 				""".formatted(event.pseudo(), event.code()));
+	}
+
+	@ApplicationModuleListener
+	void on(AccountRoleChanged event) {
+		sendRegardlessOfCeiling(event.email(), "Avis Stades, Les Nomades du Ballon : votre rôle a changé", """
+				Bonjour %s,
+
+				Le %s, un administrateur de l'association vous a donné le rôle %s sur Avis Stades.
+				%s
+
+				Si vous ne vous attendiez pas à ce changement, prévenez le bureau de l'association.
+
+				Les Nomades du Ballon
+				""".formatted(event.pseudo(), CHANGE_DATE.format(event.changedAt()), roleName(event.newRole()),
+				roleRights(event.newRole())));
+	}
+
+	private static String roleName(String role) {
+		return switch (role) {
+			case "ADMIN" -> "administrateur";
+			case "MODERATOR" -> "modérateur";
+			default -> "membre";
+		};
+	}
+
+	private static String roleRights(String role) {
+		return switch (role) {
+			case "ADMIN" -> "Vous pouvez modérer et gérer les rôles des comptes. Un code à usage unique vous sera envoyé "
+					+ "par e-mail pour ouvrir l'administration.";
+			case "MODERATOR" -> "Vous pouvez traiter les signalements et les avis en attente. Un code à usage unique "
+					+ "vous sera envoyé par e-mail pour ouvrir l'espace modération.";
+			default -> "Vous pouvez donner et signaler des avis ; vous n'avez plus accès à la modération ni à "
+					+ "l'administration.";
+		};
 	}
 
 	@ApplicationModuleListener

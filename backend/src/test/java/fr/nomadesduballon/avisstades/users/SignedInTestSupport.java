@@ -1,14 +1,19 @@
 package fr.nomadesduballon.avisstades.users;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
 import java.util.Arrays;
 
 import jakarta.servlet.http.Cookie;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -47,8 +52,36 @@ class SignedInTestSupport {
 		if (verified) {
 			account.verify(clock.instant());
 		}
-		account.changeRole(role);
+		if (role != AccountRole.MEMBER) {
+			account.changeRole(role, clock.instant().minus(Duration.ofMinutes(1)));
+		}
 		return accounts.save(account);
+	}
+
+	/**
+	 * Creates a verified account with this role and signs it in.
+	 */
+	SignedIn signedIn(String pseudo, String email, AccountRole role) {
+		createAccount(pseudo, email, true, role);
+		MvcTestResult result = signIn(email, PASSWORD, new MockHttpSession());
+		assertThat(result).hasStatus(HttpStatus.OK);
+		return new SignedIn(session(result), renewedCsrfCookie(result));
+	}
+
+	/**
+	 * Confirms a signed-in session with the one-time code it asks for, read from the recorded e-mail event.
+	 */
+	SignedIn confirmed(SignedIn signedIn, ApplicationEvents events) {
+		MvcTestResult sent = post("/api/session/code", "{}", signedIn.session(), signedIn.csrf());
+		assertThat(sent).hasStatus(HttpStatus.ACCEPTED);
+		String code = events.stream(SecondFactorCodeRequested.class)
+			.reduce((first, second) -> second)
+			.orElseThrow()
+			.code();
+		MvcTestResult confirmed = post("/api/session/code/verification", "{\"code\":\"%s\"}".formatted(code),
+				signedIn.session(), signedIn.csrf());
+		assertThat(confirmed).hasStatus(HttpStatus.OK);
+		return new SignedIn(session(confirmed), renewedCsrfCookie(confirmed));
 	}
 
 	MvcTestResult signIn(String email, String password, MockHttpSession session) {
@@ -87,6 +120,22 @@ class SignedInTestSupport {
 			.exchange();
 	}
 
+	MvcTestResult put(String uri, String json, MockHttpSession session, Cookie csrf) {
+		return mvc.put()
+			.uri(uri)
+			.with(request -> {
+				request.setRemoteAddr(client);
+				request.setRequestedSessionId(session.getId());
+				return request;
+			})
+			.session(session)
+			.cookie(csrf)
+			.header("X-XSRF-TOKEN", csrf.getValue())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(json)
+			.exchange();
+	}
+
 	MvcTestResult currentSession(MockHttpSession session) {
 		return mvc.get().uri("/api/session").session(session).exchange();
 	}
@@ -104,6 +153,12 @@ class SignedInTestSupport {
 			.filter(cookie -> cookie.getName().equals("XSRF-TOKEN"))
 			.reduce((first, second) -> second)
 			.orElseThrow();
+	}
+
+	/**
+	 * A signed-in browser: its session and its current CSRF cookie.
+	 */
+	record SignedIn(MockHttpSession session, Cookie csrf) {
 	}
 
 	static SecurityContext securityContext(MockHttpSession session) {

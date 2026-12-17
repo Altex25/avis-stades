@@ -124,7 +124,7 @@ class SessionController {
 	 * Signed-in user, as shown by the PWA.
 	 *
 	 * @param pseudo public name of the account
-	 * @param role role of the account, read at sign-in
+	 * @param role role of the account, as stored in the database at this request
 	 * @param secondFactor whether the session has been confirmed with a one-time code
 	 */
 	record SessionView(String pseudo, AccountRole role, boolean secondFactor) {

@@ -1,5 +1,8 @@
 package fr.nomadesduballon.avisstades;
 
+import jakarta.servlet.Filter;
+
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,6 +14,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.DelegatingMissingAuthorityAccessDeniedHandler;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
@@ -25,7 +29,8 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
  * endpoints are public, the PWA is served on {@code GET}, and every other request is denied. Moderation and
  * administration routes require the role and, natively, both the password and the one-time code factors; a missing
  * code is answered with a problem detail that the PWA recognises, and members are refused without being asked for
- * a code. The CSRF token is kept
+ * a code. Before any rule is applied, the users module brings the session up to date with the stored account, so
+ * that a change of role counts from the next request. The CSRF token is kept
  * in a cookie readable by the PWA, and renewed on sign-in. Signing out invalidates the session, deletes its cookie
  * and answers without content. A test environment asks search engines not to index it.
  */
@@ -39,7 +44,8 @@ class SecurityConfiguration {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
-			LogoutHandler signOutLog, @Value("${app.environment.no-index:false}") boolean noIndex) {
+			LogoutHandler signOutLog, @Qualifier("accountStateFilter") Filter accountStateFilter,
+			@Value("${app.environment.no-index:false}") boolean noIndex) {
 		DefaultAuthorizationManagerFactory<RequestAuthorizationContext> moderators = secondFactorFor("ROLE_MODERATOR");
 		DefaultAuthorizationManagerFactory<RequestAuthorizationContext> admins = secondFactorFor("ROLE_ADMIN");
 		DelegatingMissingAuthorityAccessDeniedHandler missingSecondFactor = DelegatingMissingAuthorityAccessDeniedHandler
@@ -47,6 +53,7 @@ class SecurityConfiguration {
 			.addEntryPointFor(new SecondFactorRequiredEntryPoint(), FactorGrantedAuthority.OTT_AUTHORITY)
 			.build();
 		missingSecondFactor.setRequestCache(new NullRequestCache());
+		http.addFilterBefore(accountStateFilter, AuthorizationFilter.class);
 		http.authorizeHttpRequests(requests -> requests
 			.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 			.requestMatchers("/actuator/**").denyAll()

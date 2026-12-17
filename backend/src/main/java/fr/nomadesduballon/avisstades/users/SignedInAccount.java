@@ -12,7 +12,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 /**
  * Account as seen by Spring Security. Its user name is the account identifier, so that neither logs nor the
  * session hold the e-mail address, and its password hash is erased once the password is checked. Its role, read at
- * sign-in, gives its authorities: an administrator is also a moderator.
+ * sign-in and on every API request, gives its authorities: an administrator is also a moderator.
  */
 final class SignedInAccount implements UserDetails, CredentialsContainer {
 
@@ -32,6 +32,13 @@ final class SignedInAccount implements UserDetails, CredentialsContainer {
 		this.passwordHash = passwordHash;
 		this.verified = verified;
 		this.role = role;
+	}
+
+	/**
+	 * The account as it is stored now, without its password hash, to bring a session up to date.
+	 */
+	static SignedInAccount from(Account account) {
+		return new SignedInAccount(account.getId(), account.getPseudo(), null, account.isVerified(), account.getRole());
 	}
 
 	UUID id() {
