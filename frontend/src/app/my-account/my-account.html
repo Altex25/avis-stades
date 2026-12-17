@@ -1,0 +1,53 @@
+<div class="mx-auto max-w-2xl pt-6 md:pt-10">
+  <h1 class="text-2xl font-bold md:text-3xl">Mon compte</h1>
+  @if (visitor()) {
+    <p class="mt-3 text-slate-700">Connectez-vous pour voir votre compte.</p>
+    <p class="mt-6"><a routerLink="/connexion">Se connecter</a></p>
+  } @else if (account(); as current) {
+    <section
+      aria-labelledby="profile-heading"
+      class="mt-6 rounded-lg border border-slate-200 p-4 md:p-6"
+    >
+      <h2 id="profile-heading" class="text-lg font-semibold">Profil</h2>
+      <dl class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+        <dt class="text-slate-600">Pseudo</dt>
+        <dd class="font-medium">{{ current.pseudo }}</dd>
+        <dt class="text-slate-600">Adresse e-mail</dt>
+        <dd class="font-medium break-all">{{ current.email }}</dd>
+        <dt class="text-slate-600">Inscription</dt>
+        <dd class="font-medium">le {{ formatDate(current.registeredAt) }}</dd>
+      </dl>
+    </section>
+    <section
+      aria-labelledby="security-heading"
+      class="mt-6 rounded-lg border border-slate-200 p-4 md:p-6"
+    >
+      <h2 id="security-heading" class="text-lg font-semibold">Sécurité</h2>
+      <dl class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+        <dt class="text-slate-600">Rôle</dt>
+        <dd class="font-medium">{{ roleLabel(current.role) }}</dd>
+        @if (current.role !== 'MEMBER') {
+          <dt class="text-slate-600">Double authentification</dt>
+          <dd class="font-medium">Code à usage unique demandé à chaque connexion.</dd>
+        }
+      </dl>
+    </section>
+    <section
+      aria-labelledby="deletion-heading"
+      class="mt-6 rounded-lg border border-red-200 p-4 md:p-6"
+    >
+      <h2 id="deletion-heading" class="text-lg font-semibold text-red-800">Supprimer mon compte</h2>
+      <p class="mt-2 text-slate-700">
+        Votre compte, votre adresse et tout ce que vous avez déposé sont effacés. Cette action est
+        définitive.
+      </p>
+      <p class="mt-4">
+        <a routerLink="/mon-compte/suppression" class="btn-danger-outline">Supprimer mon compte…</a>
+      </p>
+    </section>
+  } @else if (loadError(); as message) {
+    <p role="alert" class="mt-6 text-red-800">{{ message }}</p>
+  } @else {
+    <p role="status" class="mt-6 text-slate-700">Chargement du compte…</p>
+  }
+</div>

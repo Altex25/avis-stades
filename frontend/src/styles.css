@@ -35,6 +35,14 @@
     @apply inline-block rounded-md border border-slate-500 bg-white px-3 py-1.5 text-center text-sm font-medium text-slate-900 no-underline hover:bg-slate-100 hover:text-slate-900 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
   }
 
+  .btn-danger {
+    @apply rounded-md bg-red-800 px-4 py-2.5 text-center font-medium text-white hover:bg-red-900 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
+  }
+
+  .btn-danger-outline {
+    @apply inline-block rounded-md border border-red-800 bg-white px-4 py-2.5 text-center font-medium text-red-800 no-underline hover:bg-red-50 hover:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
+  }
+
   .success-notice {
     @apply rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700;
   }

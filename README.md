@@ -228,6 +228,10 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
   administrateurs donnent et retirent les rôles depuis la page « Administration » de l'application, chaque
   changement étant journalisé et annoncé par e-mail au titulaire. Choix et limites :
   [ADR 0010](documentation/adr/0010-account-roles.md).
+- **Suppression d'un compte** : chaque inscrit supprime lui-même son compte depuis « Mon compte » ; le dernier
+  administrateur doit d'abord en nommer un autre. Après la restauration d'une sauvegarde, les comptes supprimés
+  depuis la date de la sauvegarde reviennent : les supprimer de nouveau d'après les lignes `Account … deleted` du
+  journal. Choix et limites : [ADR 0011](documentation/adr/0011-account-deletion.md).
 - **Bandeau et indexation** : la recette affiche un bandeau « Environnement de test » et demande aux moteurs
   de recherche de ne pas l'indexer (`X-Robots-Tag: noindex, nofollow`).
 - **Identifiants** : secrets `CLEVER_TOKEN` et `CLEVER_SECRET`, variables `CLEVER_APP_ID` et `RECETTE_URL`,

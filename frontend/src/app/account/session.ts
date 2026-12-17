@@ -81,6 +81,12 @@ export class Session {
     await this.load();
   }
 
+  /** Forgets the user without asking the server, once the server has already ended the session. */
+  forget(): void {
+    this.current.set(null);
+    this.read.set(true);
+  }
+
   /** Asks the server to e-mail a one-time code that confirms the session of a moderator or an administrator. */
   async requestCode(): Promise<CodeRequestOutcome> {
     try {

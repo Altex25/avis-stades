@@ -11,11 +11,13 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import fr.nomadesduballon.avisstades.users.AccountDeletionEmailRequested;
 import fr.nomadesduballon.avisstades.users.AccountRoleChanged;
 import fr.nomadesduballon.avisstades.users.RegistrationAttemptedWithExistingEmail;
 import fr.nomadesduballon.avisstades.users.SecondFactorCodeRequested;
@@ -23,9 +25,10 @@ import fr.nomadesduballon.avisstades.users.VerificationEmailRequested;
 
 /**
  * Sends the e-mails of the account life cycle once the transaction that requested them has committed, within a
- * daily ceiling kept below the quota of the e-mail provider. One-time codes and notices of a new role are counted but
- * always sent: anyone can trigger the other e-mails, and reaching the ceiling must neither lock the team out of
- * moderation nor hide a change of role from the holder of the account.
+ * daily ceiling kept below the quota of the e-mail provider. One-time codes, notices of a new role and confirmations of a
+ * deletion are counted but always sent: anyone can trigger the other e-mails, and reaching the ceiling must neither
+ * lock the team out of moderation nor hide a change of role or a deletion from the holder of the account. A delivery
+ * failure is logged and rethrown without the message of the mail server, which often quotes the address.
  */
 @Component
 class AccountEmails {
@@ -109,6 +112,21 @@ class AccountEmails {
 				roleRights(event.newRole())));
 	}
 
+	@ApplicationModuleListener
+	void on(AccountDeletionEmailRequested event) {
+		sendRegardlessOfCeiling(event.email(), "Avis Stades, Les Nomades du Ballon : votre compte a été supprimé", """
+				Bonjour %s,
+
+				Le %s, votre compte Avis Stades a été supprimé à votre demande, avec tout ce qui y était rattaché.
+
+				Vous pouvez créer un nouveau compte avec la même adresse quand vous le souhaitez. Votre pseudo restera indisponible pendant 7 jours.
+
+				Si vous n'êtes pas à l'origine de cette suppression, prévenez le bureau de l'association.
+
+				Les Nomades du Ballon
+				""".formatted(event.pseudo(), CHANGE_DATE.format(event.deletedAt())));
+	}
+
 	private static String roleName(String role) {
 		return switch (role) {
 			case "ADMIN" -> "administrateur";
@@ -160,7 +178,14 @@ class AccountEmails {
 		message.setTo(to);
 		message.setSubject(subject);
 		message.setText(text);
-		mailSender.send(message);
+		try {
+			mailSender.send(message);
+		}
+		catch (MailException exception) {
+			EmailNotSentException failure = new EmailNotSentException(exception);
+			LOG.warn(failure.getMessage());
+			throw failure;
+		}
 	}
 
 	private synchronized boolean withinDailyCeiling() {

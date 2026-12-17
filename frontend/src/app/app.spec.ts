@@ -7,6 +7,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { PageTitleStrategy } from './shell/page-title-strategy';
 import { Session } from './account/session';
+import { ShellNotice } from './shell/shell-notice';
 import { AdminNotice } from './admin/admin-notice';
 
 describe('App', () => {
@@ -150,10 +151,9 @@ describe('App', () => {
     await signInAs('Sophie', role);
     fixture.detectChanges();
     const nav = (fixture.nativeElement as HTMLElement).querySelector('nav[aria-label=Compte]')!;
-    const links = [...nav.querySelectorAll('a')].map((link) => [
-      link.textContent?.trim(),
-      link.getAttribute('href'),
-    ]);
+    const links = [...nav.querySelectorAll('a')]
+      .map((link) => [link.textContent?.trim(), link.getAttribute('href')])
+      .filter(([, href]) => href !== '/mon-compte');
     fixture.nativeElement.remove();
     return links;
   }
@@ -220,7 +220,21 @@ describe('App', () => {
 
     expect(nav.textContent).toContain('Julien');
     expect(nav.querySelector('button')!.textContent?.trim()).toBe('Se déconnecter');
-    expect(nav.querySelectorAll('a')).toHaveLength(0);
+    expect(nav.querySelectorAll('a')).toHaveLength(1);
+    fixture.nativeElement.remove();
+  });
+
+  it('links the pseudo to the account page', async () => {
+    const fixture = await render(null);
+    await signInAs('ogcn_06');
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'nav[aria-label=Compte] a',
+    )!;
+
+    expect(link.getAttribute('href')).toBe('/mon-compte');
+    expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('ogcn_06, mon compte');
+    expect(link.querySelector('.sr-only')!.textContent).toBe(', mon compte');
     fixture.nativeElement.remove();
   });
 
@@ -253,6 +267,53 @@ describe('App', () => {
     expect(page.querySelector('nav[aria-label=Compte] a')!.textContent?.trim()).toBe(
       'Se connecter',
     );
+    page.remove();
+  });
+
+  it('announces and focuses the shell notice after the navigation', async () => {
+    const fixture = await render(null);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/conditions-utilisation');
+    const page = fixture.nativeElement as HTMLElement;
+
+    await router.navigateByUrl('/');
+    TestBed.inject(ShellNotice).announce(
+      'Votre compte a été supprimé. Un e-mail de confirmation vous a été envoyé.',
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    http.expectOne('api/stadiums').flush([]);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    const notice = page.querySelector<HTMLElement>('main [role=status]')!;
+    expect(notice.textContent?.trim()).toBe(
+      'Votre compte a été supprimé. Un e-mail de confirmation vous a été envoyé.',
+    );
+    expect(document.activeElement).toBe(notice);
+    page.remove();
+  });
+
+  it('clears the notice on the next navigation', async () => {
+    const fixture = await render(null);
+    const router = TestBed.inject(Router);
+    const page = fixture.nativeElement as HTMLElement;
+    await router.navigateByUrl('/');
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    http.expectOne('api/stadiums').flush([]);
+    TestBed.inject(ShellNotice).announce('Vous êtes déconnecté.');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Vous êtes déconnecté.');
+
+    await router.navigateByUrl('/conditions-utilisation');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(ShellNotice).message()).toBeNull();
+    expect(page.textContent).not.toContain('Vous êtes déconnecté.');
     page.remove();
   });
 

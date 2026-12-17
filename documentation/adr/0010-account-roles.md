@@ -35,7 +35,7 @@ independent reviews before the choice.
   current role changes nothing; unknown and unverified accounts are refused (404 `account-not-found`, 409
   `account-not-verified`).
 - **The log keeps its rows when an account is deleted**: both references are set to null, and the administration
-  shows « compte supprimé ». US04 (deletion of an account) will decide how long these rows are kept.
+  shows « compte supprimé ». They are kept with the application, without any personal data left (ADR 0011).
 - **Reads are under `/api/admin/**`**, so they require the administrator role and both factors (ADR 0009): search
   by exact address (case ignored) or by the start of a pseudo (20 results at most), one account, the team, and the
   latest ten changes. Only verified accounts are shown, always with a masked address.

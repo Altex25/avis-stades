@@ -230,6 +230,67 @@ test.describe('single deployable', () => {
     });
   });
 
+  test.describe('account deletion with the API simulated', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    const axe = (page: import('@playwright/test').Page) =>
+      new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+
+    test('deletes the account accessibly', async ({ page }) => {
+      await page.route('**/api/session', (route) =>
+        route.fulfill({ json: { pseudo: 'ogcn_06', role: 'MEMBER', secondFactor: false } }),
+      );
+      await page.route('**/api/account', (route) =>
+        route.fulfill({
+          json: {
+            pseudo: 'ogcn_06',
+            email: 'marc@example.org',
+            role: 'MEMBER',
+            registeredAt: '2026-10-03T10:00:00Z',
+          },
+        }),
+      );
+      let attempts = 0;
+      await page.route('**/api/account/deletion', (route) =>
+        ++attempts === 1
+          ? route.fulfill({
+              status: 400,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({ status: 400, code: 'wrong-password' }),
+            })
+          : route.fulfill({ status: 204 }),
+      );
+
+      await page.goto('./');
+      await page.getByRole('link', { name: /^ogcn_06 ?, mon compte$/ }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Profil' })).toBeVisible();
+      expect((await axe(page)).violations).toEqual([]);
+
+      await page.getByRole('link', { name: 'Supprimer mon compte…' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Supprimer mon compte' }),
+      ).toBeVisible();
+      await page.getByLabel('Mot de passe actuel').fill('Tribune-Sud8');
+      await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+      const refusal = page.getByRole('alert');
+      await expect(refusal).toHaveText('Mot de passe incorrect.');
+      await expect(refusal).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+
+      await page.getByLabel('Mot de passe actuel').fill('Tribune-Nord7');
+      await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+      const confirmation = page.getByText(
+        'Votre compte a été supprimé. Un e-mail de confirmation vous a été envoyé.',
+      );
+      await expect(confirmation).toBeFocused();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByRole('link', { name: 'Se connecter' })).toBeVisible();
+      expect((await axe(page)).violations).toEqual([]);
+    });
+  });
+
   test('sends HSTS and secure cookies when served over TLS', async ({ request, baseURL }) => {
     test.skip(!baseURL!.startsWith('https:'), 'TLS ends at the recette proxy');
 
