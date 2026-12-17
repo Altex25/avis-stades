@@ -40,6 +40,8 @@ class Account {
 	@Enumerated(EnumType.STRING)
 	private AccountRole role;
 
+	private Instant roleChangedAt;
+
 	protected Account() {
 	}
 
@@ -110,8 +112,20 @@ class Account {
 		return role;
 	}
 
-	void changeRole(AccountRole role) {
+	/**
+	 * Gives the account a new role. A one-time code confirmed before the date of the change no longer counts.
+	 */
+	void changeRole(AccountRole role, Instant now) {
 		this.role = role;
+		this.roleChangedAt = now;
+	}
+
+	Instant getRoleChangedAt() {
+		return roleChangedAt;
+	}
+
+	Instant getCreatedAt() {
+		return createdAt;
 	}
 
 	AccountStatus getStatus() {

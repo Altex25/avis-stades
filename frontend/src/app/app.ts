@@ -88,9 +88,16 @@ export class App {
     });
   }
 
-  /** Puts the focus on the heading of the new page, so that screen readers announce its name. */
+  /**
+   * Puts the focus on the heading of the new page, so that screen readers announce its name, unless the new page
+   * has already moved it inside the main content, for instance to a confirmation.
+   */
   private focusPageHeading(): void {
     const main = this.main().nativeElement;
+    const focused = document.activeElement;
+    if (focused && focused !== main && main.contains(focused)) {
+      return;
+    }
     const heading = main.querySelector<HTMLElement>('h1');
     if (heading) {
       heading.tabIndex = -1;

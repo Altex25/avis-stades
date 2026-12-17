@@ -12,8 +12,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, firstValueFrom, map, startWith } from 'rxjs';
 import { generalErrorMessage } from '../account/api-errors';
 import { SecondFactorChallenge, StaffSpace } from '../account/second-factor-challenge';
 import { AccountRole, Session } from '../account/session';
@@ -23,7 +24,7 @@ interface SpaceDescription {
   api: string;
   roles: AccountRole[];
   reserved: string;
-  content: string;
+  content?: string;
 }
 
 const SPACES: Record<StaffSpace, SpaceDescription> = {
@@ -36,20 +37,20 @@ const SPACES: Record<StaffSpace, SpaceDescription> = {
   },
   administration: {
     title: 'Administration',
-    api: 'api/admin/workspace',
+    api: 'api/admin/team',
     roles: ['ADMIN'],
     reserved: 'Cet espace est réservé aux administrateurs.',
-    content: 'Cet espace accueillera la gestion des rôles des comptes.',
   },
 };
 
 /**
  * Moderation or administration space, chosen by the route. A visitor is invited to sign in and a member told the
  * space is reserved; for the team, the API decides, and its demand for the second factor shows the code screen.
+ * Once confirmed, the administration shows its own pages below its heading, which names the page for screen readers.
  */
 @Component({
   selector: 'app-staff-workspace',
-  imports: [RouterLink, SecondFactorChallenge],
+  imports: [RouterLink, RouterOutlet, SecondFactorChallenge],
   templateUrl: './staff-workspace.html',
 })
 export class StaffWorkspace {
@@ -58,10 +59,23 @@ export class StaffWorkspace {
   private readonly injector = inject(Injector);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly challenge = viewChild(SecondFactorChallenge);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly childTitle = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.route.firstChild?.snapshot?.title),
+    ),
+  );
 
   readonly space = input.required<StaffSpace>();
 
   protected readonly description = computed(() => SPACES[this.space()]);
+  protected readonly pageName = computed(() => {
+    const title = this.childTitle();
+    return title && title !== this.description().title ? title.toLowerCase() : null;
+  });
   protected readonly state = signal<'idle' | 'loading' | 'ready' | 'second-factor' | 'unavailable'>(
     'idle',
   );
