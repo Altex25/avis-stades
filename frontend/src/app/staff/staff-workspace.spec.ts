@@ -184,6 +184,7 @@ describe('StaffWorkspace', () => {
     expect(page.textContent).toContain('Connectez-vous pour accéder à cet espace.');
     const link = page.querySelector<HTMLAnchorElement>('a[href="/connexion"]')!;
     expect(link.textContent?.trim()).toBe('Se connecter');
+    expect(link.classList).toContain('btn-secondary');
   });
 
   it('says nothing about access while the session is still loading', async () => {

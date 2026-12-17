@@ -208,6 +208,7 @@ describe('App', () => {
       ['Se connecter', '/connexion'],
       ['Créer un compte', '/inscription'],
     ]);
+    nav.querySelectorAll('a').forEach((link) => expect(link.classList).toContain('btn-secondary'));
     expect(nav.querySelector('button')).toBeNull();
     fixture.nativeElement.remove();
   });

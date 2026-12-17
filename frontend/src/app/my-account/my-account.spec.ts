@@ -114,6 +114,7 @@ describe('MyAccountPage', () => {
     const link = page.querySelector('a')!;
     expect(link.textContent?.trim()).toBe('Se connecter');
     expect(link.getAttribute('href')).toBe('/connexion');
+    expect(link.classList).toContain('btn-secondary');
     http.expectNone('api/account');
   });
 
