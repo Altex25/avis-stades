@@ -66,7 +66,9 @@ The options below were compared by a council of five independent reviews before 
   apart would need a cookie remembering a device that already signed in, or a challenge after the limit; both are left
   to the security hardening ticket (T11), and an administrator can still restart the instance to clear the counters.
 - Spring Security marks a password sign-in with the `FACTOR_PASSWORD` authority; US03 adds the one-time code factor
-  and requires both on moderation and administration routes (ADR 0009).
+  and requires both on moderation and administration routes (ADR 0009). Since US15, the account stored in the
+  session is brought up to date with the database on every API request, so that a change of role or a deleted
+  account counts from the next request (ADR 0010).
 - Resetting a forgotten password is not covered by any story yet: US14 (#83) was created; the sign-in page shows no
   "forgotten password" link until then.
 

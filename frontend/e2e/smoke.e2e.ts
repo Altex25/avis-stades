@@ -132,6 +132,104 @@ test.describe('single deployable', () => {
     });
   });
 
+  test.describe('administration with the API simulated', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    const julien = {
+      id: 'j1',
+      pseudo: 'julien_v',
+      maskedEmail: 'j•••@orange.fr',
+      role: 'MEMBER',
+      registeredAt: '2026-10-03T10:00:00Z',
+      roleChangedAt: null,
+    };
+    const karim = {
+      id: 'k1',
+      pseudo: 'karim_admin',
+      maskedEmail: 'k•••@example.org',
+      role: 'ADMIN',
+      registeredAt: '2026-09-01T10:00:00Z',
+      roleChangedAt: null,
+    };
+
+    const axe = (page: import('@playwright/test').Page) =>
+      new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+
+    test.beforeEach(async ({ page }) => {
+      await page.route('**/api/session', (route) =>
+        route.fulfill({ json: { pseudo: 'karim_admin', role: 'ADMIN', secondFactor: true } }),
+      );
+      await page.route('**/api/admin/team', (route) => route.fulfill({ json: [karim] }));
+      await page.route('**/api/admin/role-changes', (route) =>
+        route.fulfill({
+          json: [
+            {
+              changedAt: '2026-12-08T13:02:00Z',
+              authorPseudo: 'karim_admin',
+              accountPseudo: 'modo_claire',
+              previousRole: 'MEMBER',
+              newRole: 'MODERATOR',
+            },
+          ],
+        }),
+      );
+      await page.route(
+        (url) => url.pathname.endsWith('/api/admin/accounts'),
+        (route) => route.fulfill({ json: [julien] }),
+      );
+      await page.route('**/api/admin/accounts/j1', (route) => route.fulfill({ json: julien }));
+      await page.route('**/api/admin/accounts/k1', (route) => route.fulfill({ json: karim }));
+    });
+
+    test('finds an account and gives it a role accessibly', async ({ page }) => {
+      await page.route('**/api/admin/accounts/j1/role', (route) =>
+        route.fulfill({ json: { ...julien, role: 'MODERATOR' } }),
+      );
+
+      await page.goto('administration');
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'Équipe', exact: true }),
+      ).toBeVisible();
+      expect((await axe(page)).violations).toEqual([]);
+
+      await page.getByLabel('Pseudo ou adresse e-mail exacte').fill('julien');
+      await page.getByRole('button', { name: 'Rechercher' }).click();
+      await expect(page.getByRole('status').filter({ hasText: '1 compte trouvé' })).toBeVisible();
+      expect((await axe(page)).violations).toEqual([]);
+
+      await page.getByRole('link', { name: 'Voir la fiche de julien_v' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'julien_v' })).toBeVisible();
+      expect((await axe(page)).violations).toEqual([]);
+
+      await page.getByRole('radio', { name: /Modérateur/ }).check();
+      await page.getByRole('button', { name: 'Enregistrer le rôle' }).click();
+      const confirmation = page.getByText('julien_v a maintenant le rôle modérateur.');
+      await expect(confirmation).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+    });
+
+    test('explains why the last administrator keeps the role', async ({ page }) => {
+      await page.route('**/api/admin/accounts/k1/role', (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 409, code: 'last-admin' }),
+        }),
+      );
+
+      await page.goto('administration/comptes/k1');
+      await page.getByRole('radio', { name: /Membre/ }).check();
+      await page.getByRole('button', { name: 'Enregistrer le rôle' }).click();
+
+      const refusal = page.getByRole('alert');
+      await expect(refusal).toHaveText(/karim_admin est le dernier administrateur\./);
+      await expect(refusal).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+    });
+  });
+
   test('sends HSTS and secure cookies when served over TLS', async ({ request, baseURL }) => {
     test.skip(!baseURL!.startsWith('https:'), 'TLS ends at the recette proxy');
 

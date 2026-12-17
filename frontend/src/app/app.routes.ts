@@ -7,6 +7,8 @@ import { ResendLink } from './account/resend-link';
 import { TermsOfUse } from './pages/terms-of-use';
 import { NotFound } from './pages/not-found';
 import { StaffWorkspace } from './staff/staff-workspace';
+import { RoleManagement } from './admin/role-management';
+import { AccountRoleForm } from './admin/account-role-form';
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'Accueil' },
@@ -24,8 +26,11 @@ export const routes: Routes = [
   {
     path: 'administration',
     component: StaffWorkspace,
-    title: 'Administration',
     data: { space: 'administration' },
+    children: [
+      { path: '', component: RoleManagement, title: 'Administration' },
+      { path: 'comptes/:id', component: AccountRoleForm, title: 'Rôle du compte' },
+    ],
   },
   { path: '**', component: NotFound, title: 'Page introuvable' },
 ];

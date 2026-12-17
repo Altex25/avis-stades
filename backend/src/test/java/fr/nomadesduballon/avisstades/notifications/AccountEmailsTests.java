@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -15,6 +16,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import fr.nomadesduballon.avisstades.MutableClock;
+import fr.nomadesduballon.avisstades.users.AccountRoleChanged;
 import fr.nomadesduballon.avisstades.users.RegistrationAttemptedWithExistingEmail;
 import fr.nomadesduballon.avisstades.users.SecondFactorCodeRequested;
 import fr.nomadesduballon.avisstades.users.VerificationEmailRequested;
@@ -74,6 +76,64 @@ class AccountEmailsTests {
 		emails.on(new SecondFactorCodeRequested("Sophie", "sophie@example.org", "482913"));
 
 		verify(mailSender, times(3)).send(any(SimpleMailMessage.class));
+	}
+
+	@Test
+	void tellsAMemberTheirNewRole() {
+		emails.on(roleChanged("MODERATOR", "MEMBER"));
+
+		SimpleMailMessage message = sent();
+		assertThat(message.getTo()).containsExactly("sophie@example.org");
+		assertThat(message.getSubject()).isEqualTo("Avis Stades, Les Nomades du Ballon : votre rôle a changé");
+		assertThat(message.getText()).isEqualTo("""
+				Bonjour Sophie,
+
+				Le 8 décembre 2026 à 14 h 02, un administrateur de l'association vous a donné le rôle membre sur Avis Stades.
+				Vous pouvez donner et signaler des avis ; vous n'avez plus accès à la modération ni à l'administration.
+
+				Si vous ne vous attendiez pas à ce changement, prévenez le bureau de l'association.
+
+				Les Nomades du Ballon
+				""");
+	}
+
+	@Test
+	void tellsAModeratorTheirNewRoleAndTheCode() {
+		emails.on(roleChanged("MEMBER", "MODERATOR"));
+
+		assertThat(sent().getText()).contains("vous a donné le rôle modérateur sur Avis Stades.\n"
+				+ "Vous pouvez traiter les signalements et les avis en attente. Un code à usage unique vous sera envoyé "
+				+ "par e-mail pour ouvrir l'espace modération.\n");
+	}
+
+	@Test
+	void tellsAnAdministratorTheirNewRoleAndTheCode() {
+		emails.on(roleChanged("MODERATOR", "ADMIN"));
+
+		assertThat(sent().getText()).contains("vous a donné le rôle administrateur sur Avis Stades.\n"
+				+ "Vous pouvez modérer et gérer les rôles des comptes. Un code à usage unique vous sera envoyé par "
+				+ "e-mail pour ouvrir l'administration.\n");
+	}
+
+	@Test
+	void sendsTheRoleNoticeEvenAboveTheDailyCeiling() {
+		for (int attempt = 0; attempt < 3; attempt++) {
+			emails.on(new RegistrationAttemptedWithExistingEmail("Julien", "julien@example.org"));
+		}
+
+		emails.on(roleChanged("MEMBER", "MODERATOR"));
+
+		verify(mailSender, times(3)).send(any(SimpleMailMessage.class));
+	}
+
+	@Test
+	void keepsTheAddressOutOfTheRoleChangeDescription() {
+		assertThat(roleChanged("MEMBER", "ADMIN").toString()).doesNotContain("sophie@example.org");
+	}
+
+	private static AccountRoleChanged roleChanged(String previousRole, String newRole) {
+		return new AccountRoleChanged(UUID.randomUUID(), "Sophie", "sophie@example.org", previousRole, newRole,
+				Instant.parse("2026-12-08T13:02:00Z"));
 	}
 
 	@Test
