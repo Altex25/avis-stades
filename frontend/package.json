@@ -27,7 +27,7 @@
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.3",
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "^31.3.0",
