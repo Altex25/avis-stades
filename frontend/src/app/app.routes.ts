@@ -11,9 +11,16 @@ import { RoleManagement } from './admin/role-management';
 import { AccountRoleForm } from './admin/account-role-form';
 import { MyAccountPage } from './my-account/my-account';
 import { AccountDeletion } from './my-account/account-deletion';
+import { StadiumPage } from './stadiums/stadium-page';
+import { stadiumResolver, stadiumTitle } from './stadiums/stadium-resolver';
 
 export const routes: Routes = [
-  { path: '', component: Home, title: 'Accueil' },
+  { path: '', component: Home, title: 'Trouver un stade' },
+  {
+    path: 'stades/:slug',
+    resolve: { lookup: stadiumResolver },
+    children: [{ path: '', component: StadiumPage, title: stadiumTitle }],
+  },
   { path: 'inscription', component: Register, title: 'Créer un compte' },
   { path: 'connexion', component: Login, title: 'Se connecter' },
   { path: 'verification', component: VerifyEmail, title: "Confirmation de l'adresse e-mail" },

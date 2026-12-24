@@ -291,6 +291,32 @@ describe('App', () => {
     page.remove();
   });
 
+  it('focuses the stadium name after opening it', async () => {
+    const fixture = await render(null);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/conditions-utilisation');
+
+    const navigation = router.navigateByUrl('/stades/san-siro');
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('api/stadiums/san-siro').flush({
+      id: '2',
+      slug: 'san-siro',
+      name: 'San Siro',
+      city: 'Milan',
+      country: 'Italie',
+      clubs: ['AC Milan', 'Inter Milan'],
+      capacity: 75817,
+    });
+    await navigation;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const heading = (fixture.nativeElement as HTMLElement).querySelector('main h1')!;
+    expect(heading.textContent?.trim()).toBe('San Siro');
+    expect(document.activeElement).toBe(heading);
+    fixture.nativeElement.remove();
+  });
+
   it('announces and focuses the shell notice after the navigation', async () => {
     const fixture = await render(null);
     const router = TestBed.inject(Router);

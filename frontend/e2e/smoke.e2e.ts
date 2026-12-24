@@ -8,10 +8,10 @@ test.describe('single deployable', () => {
     await page.goto('./');
 
     expect((await catalogue).status()).toBe(200);
-    await expect(page).toHaveTitle('Accueil · Avis Stades');
+    await expect(page).toHaveTitle('Trouver un stade · Avis Stades');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Avis Stades');
-    await expect(page.getByRole('status')).toContainText(/référencés?\./);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trouver un stade');
+    await expect(page.getByRole('status')).toHaveText(/^\s*\d+ stades référencés\.\s*$/);
   });
 
   test('offers a skip link as the first keyboard stop', async ({ page }) => {
@@ -36,6 +36,44 @@ test.describe('single deployable', () => {
     expect(results.violations).toEqual([]);
   });
 
+  test('finds a stadium with the keyboard only', async ({ page }) => {
+    const axe = () =>
+      new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+    await page.goto('./');
+    const field = page.getByRole('searchbox', { name: 'Stade, ville, pays ou club' });
+    await field.focus();
+
+    await page.keyboard.type('bollaert');
+    await expect(page.getByRole('status')).toHaveText('1 stade trouvé pour « bollaert ».');
+    await expect(field).toBeFocused();
+    expect((await axe()).violations).toEqual([]);
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Stade Bollaert-Delelis' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('Stade Bollaert-Delelis');
+    await expect(heading).toBeFocused();
+    await expect(page).toHaveTitle('Stade Bollaert-Delelis · Avis Stades');
+
+    await page.goBack();
+    await expect(field).toHaveValue('bollaert');
+    await expect(page.getByRole('status')).toHaveText('1 stade trouvé pour « bollaert ».');
+  });
+
+  test('keeps the search field in view while typing at a high zoom level', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.goto('./');
+    const field = page.getByRole('searchbox');
+    await field.click();
+
+    await page.keyboard.type('madrid');
+    await expect(page.getByRole('status')).toHaveText(/\d+ stades trouvés pour « madrid »\./);
+    await expect(field).toBeInViewport();
+  });
+
   test('validates the registration form accessibly without sending it', async ({ page }) => {
     await page.goto('inscription');
     await expect(page).toHaveTitle('Créer un compte · Avis Stades');
@@ -58,6 +96,8 @@ test.describe('single deployable', () => {
     ['nouveau-lien', 'Recevoir un nouveau lien de confirmation'],
     ['conditions-utilisation', "Conditions d'utilisation"],
     ['page-inconnue', 'Page introuvable'],
+    ['stades/san-siro', 'San Siro'],
+    ['stades/inconnu', 'Stade introuvable'],
     ['moderation', 'Espace modération'],
     ['administration', 'Administration'],
   ]) {
