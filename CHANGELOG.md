@@ -1,5 +1,71 @@
 # Changelog
 
+## [0.3.0](https://github.com/Altex25/avis-stades/compare/v0.2.0...v0.3.0) (2026-12-24)
+
+
+### Features
+
+* add login and logout ([#8](https://github.com/Altex25/avis-stades/issues/8)) ([#84](https://github.com/Altex25/avis-stades/issues/84)) ([68b195b](https://github.com/Altex25/avis-stades/commit/68b195b2301c3a3b4b03d19f58e9ce01b61b42ce))
+* drop the passphrase form from the password policy ([#7](https://github.com/Altex25/avis-stades/issues/7)) ([#79](https://github.com/Altex25/avis-stades/issues/79)) ([aa60b7d](https://github.com/Altex25/avis-stades/commit/aa60b7d98ab15d9d1350c9d7e4859ee132c6624d))
+* let administrators manage account roles ([#85](https://github.com/Altex25/avis-stades/issues/85)) ([#93](https://github.com/Altex25/avis-stades/issues/93)) ([98d8ffd](https://github.com/Altex25/avis-stades/commit/98d8ffdbf71a0ce86d9063fe3e72174751e97f12))
+* let members delete their account ([#10](https://github.com/Altex25/avis-stades/issues/10)) ([#95](https://github.com/Altex25/avis-stades/issues/95)) ([df22016](https://github.com/Altex25/avis-stades/commit/df22016e396fe4459f891f07987b4f911ae7698c))
+* register accounts and verify e-mail addresses ([#7](https://github.com/Altex25/avis-stades/issues/7)) ([#72](https://github.com/Altex25/avis-stades/issues/72)) ([647ca9d](https://github.com/Altex25/avis-stades/commit/647ca9de704c4ab9157736bd8ededfe908bc008e))
+* require a one-time code for moderators and admins ([#9](https://github.com/Altex25/avis-stades/issues/9)) ([#86](https://github.com/Altex25/avis-stades/issues/86)) ([6b83153](https://github.com/Altex25/avis-stades/commit/6b831530a9f73f965e8a71de4b2a44376de9d5f1))
+
+
+### Bug Fixes
+
+* **deps:** keep playwright-core aligned with @playwright/test ([#5](https://github.com/Altex25/avis-stades/issues/5)) ([5741a73](https://github.com/Altex25/avis-stades/commit/5741a735491121aa14b6fd70fa4e93ae1fe8f2b7))
+* **deps:** override semver to 7.8.6 in the deploy tooling ([#98](https://github.com/Altex25/avis-stades/issues/98)) ([#99](https://github.com/Altex25/avis-stades/issues/99)) ([8434057](https://github.com/Altex25/avis-stades/commit/8434057cce76fb88fa7f2b1484f395ec09fbe247))
+* read the client address from the last trusted proxy ([#73](https://github.com/Altex25/avis-stades/issues/73)) ([#74](https://github.com/Altex25/avis-stades/issues/74)) ([0118937](https://github.com/Altex25/avis-stades/commit/0118937c9f09400ffa496a8c798766621375bf7b))
+* show action links as secondary buttons ([#100](https://github.com/Altex25/avis-stades/issues/100)) ([#101](https://github.com/Altex25/avis-stades/issues/101)) ([bb91180](https://github.com/Altex25/avis-stades/commit/bb911802e59e6c6a09efb8fe485c2f20c9f1b1c5))
+* show header controls and remaining actions as secondary buttons … ([#102](https://github.com/Altex25/avis-stades/issues/102)) ([a5fa605](https://github.com/Altex25/avis-stades/commit/a5fa6056244b29b47e23193935652ffa7ba240e8))
+
+
+### Documentation
+
+* align e-mail subjects in the US01 acceptance scenarios ([#7](https://github.com/Altex25/avis-stades/issues/7)) ([#78](https://github.com/Altex25/avis-stades/issues/78)) ([626efc9](https://github.com/Altex25/avis-stades/commit/626efc961c8f3b42ea723ece5f80b81ded24374d))
+* record the JVM memory settings of the recette instance ([#75](https://github.com/Altex25/avis-stades/issues/75)) ([#76](https://github.com/Altex25/avis-stades/issues/76)) ([010b0f8](https://github.com/Altex25/avis-stades/commit/010b0f86292b5bc84bc91cc604e898252878ad7d))
+* record the US01 acceptance results ([#7](https://github.com/Altex25/avis-stades/issues/7)) ([#82](https://github.com/Altex25/avis-stades/issues/82)) ([5b70883](https://github.com/Altex25/avis-stades/commit/5b70883ebacd0d577aabec1488e34e1a24c7d30d))
+
+
+### Continuous Integration
+
+* auto-merge the release sync pull request ([#4](https://github.com/Altex25/avis-stades/issues/4)) ([3cf8a2a](https://github.com/Altex25/avis-stades/commit/3cf8a2aeff380cca75c6d6a05f0c7e5524081605))
+* auto-merge the release sync pull request ([#4](https://github.com/Altex25/avis-stades/issues/4)) ([d2408fc](https://github.com/Altex25/avis-stades/commit/d2408fc142a7d5313354b810fff5bc5be362d393))
+* deploy recette on demand instead of on every merge ([#6](https://github.com/Altex25/avis-stades/issues/6)) ([#87](https://github.com/Altex25/avis-stades/issues/87)) ([f113a5f](https://github.com/Altex25/avis-stades/commit/f113a5f0c902cc1099d985844d5b4e653ef986f6))
+* give each job its own Maven cache and retry on HTTP 429 ([#77](https://github.com/Altex25/avis-stades/issues/77)) ([#96](https://github.com/Altex25/avis-stades/issues/96)) ([a3587d2](https://github.com/Altex25/avis-stades/commit/a3587d2985ce99fbd4a59e288b34ce842aae0780))
+* retry the Maven download and log artifact transfers ([#77](https://github.com/Altex25/avis-stades/issues/77)) ([#97](https://github.com/Altex25/avis-stades/issues/97)) ([e3c928b](https://github.com/Altex25/avis-stades/commit/e3c928bd40a37c837275d4d834ff80c275db7032))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump @playwright/test from 1.66.0 to 1.66.1 in /frontend in the npm group ([#106](https://github.com/Altex25/avis-stades/issues/106)) ([9a39c16](https://github.com/Altex25/avis-stades/commit/9a39c16fd6c244fed492a560b30ca71853080fcc))
+* **deps-dev:** bump css-what from 8.0.0 to 8.1.0 in /frontend ([#88](https://github.com/Altex25/avis-stades/issues/88)) ([04ba3c2](https://github.com/Altex25/avis-stades/commit/04ba3c2bc40a58424c4b23d51febf676dce8892f))
+* **deps-dev:** bump domutils from 4.0.2 to 4.1.2 in /frontend ([#107](https://github.com/Altex25/avis-stades/issues/107)) ([c153e14](https://github.com/Altex25/avis-stades/commit/c153e14f298899adcab426a3ec90c6d0ec949b58))
+* **deps-dev:** bump jsdom from 30.1.3 to 31.0.1 in /frontend ([92b4262](https://github.com/Altex25/avis-stades/commit/92b4262aace7366cdcde69408b6f6a8aff3a9831))
+* **deps-dev:** bump the npm group across 1 directory with 2 updates ([a2eecea](https://github.com/Altex25/avis-stades/commit/a2eecea3226b18632f6e6b68cbacc285e622ef0c))
+* **deps-dev:** bump the npm group across 1 directory with 2 updates ([1c841ee](https://github.com/Altex25/avis-stades/commit/1c841ee4270e787b03f7b9e84a85e525494c07f0))
+* **deps-dev:** bump the npm group across 1 directory with 4 updates ([#94](https://github.com/Altex25/avis-stades/issues/94)) ([5e7cb98](https://github.com/Altex25/avis-stades/commit/5e7cb98d7fd7a647390af9d439bcd3be64165d6d))
+* **deps-dev:** bump the npm group across 1 directory with 6 updates ([#70](https://github.com/Altex25/avis-stades/issues/70)) ([03c3ebf](https://github.com/Altex25/avis-stades/commit/03c3ebf4063c45c3a169624b95c9056e9627bace))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the actions group ([#80](https://github.com/Altex25/avis-stades/issues/80)) ([0768e63](https://github.com/Altex25/avis-stades/commit/0768e6347822fc4bde54d66e035a92c07dbaf7b1))
+* **deps:** bump org.apache.maven:apache-maven from 3.10.0 to 3.10.1 in /backend in the maven group ([f0b05b6](https://github.com/Altex25/avis-stades/commit/f0b05b604cbffbb0dba2e11ed5ca860ae682ab68))
+* **deps:** bump org.apache.maven:apache-maven from 3.10.2 to 3.10.3 in /backend in the maven group ([#89](https://github.com/Altex25/avis-stades/issues/89)) ([ab49d38](https://github.com/Altex25/avis-stades/commit/ab49d38ce725fad4f51e7f7b9aa1e1c41a381b00))
+* **deps:** bump org.springframework.boot:spring-boot-starter-parent from 4.2.0 to 4.2.1 in /backend in the maven group ([#103](https://github.com/Altex25/avis-stades/issues/103)) ([72fa11e](https://github.com/Altex25/avis-stades/commit/72fa11e72ac310a19fd4a35e3f983d3e1a9e00a6))
+* **deps:** bump SonarSource/sonarqube-scan-action from 8.4.1 to 8.5.0 in the actions group ([caae3d3](https://github.com/Altex25/avis-stades/commit/caae3d34e27ef4156ca246f74a904b700b909ab5))
+* **deps:** bump the actions group across 1 directory with 5 updates ([#68](https://github.com/Altex25/avis-stades/issues/68)) ([ac90a3a](https://github.com/Altex25/avis-stades/commit/ac90a3a1918ec85d8c5469aa37fdf29cc0b31ef7))
+* **deps:** bump the actions group with 3 updates ([#90](https://github.com/Altex25/avis-stades/issues/90)) ([50bcba9](https://github.com/Altex25/avis-stades/commit/50bcba9810f435df8b5c9927f269de0871e0c9b3))
+* **deps:** bump the actions group with 4 updates ([#104](https://github.com/Altex25/avis-stades/issues/104)) ([3fd4fd5](https://github.com/Altex25/avis-stades/commit/3fd4fd5d530e9f5a47557c81218ebff369fc1fd0))
+* **deps:** bump the angular group across 1 directory with 10 updates ([2ad9612](https://github.com/Altex25/avis-stades/commit/2ad96124c8b2a6c42e1c6bba03cb1b1a87336e25))
+* **deps:** bump the angular group across 1 directory with 10 updates ([42b1995](https://github.com/Altex25/avis-stades/commit/42b199532ba2a4061899c7746a26a36bbb43a39f))
+* **deps:** bump the angular group in /frontend with 10 updates ([#105](https://github.com/Altex25/avis-stades/issues/105)) ([aab7d33](https://github.com/Altex25/avis-stades/commit/aab7d3383fc9766cff0b5c2f350999c2b78ec751))
+* **deps:** bump the angular group in /frontend with 10 updates ([#66](https://github.com/Altex25/avis-stades/issues/66)) ([f14bc09](https://github.com/Altex25/avis-stades/commit/f14bc09e973ee6f0e0e254f13a63a06c5bb823ef))
+* **deps:** bump the angular group in /frontend with 10 updates ([#91](https://github.com/Altex25/avis-stades/issues/91)) ([6c78b01](https://github.com/Altex25/avis-stades/commit/6c78b01a0433207714b1c2132906ad80492e6989))
+* **deps:** bump the angular group in /frontend with 8 updates ([#81](https://github.com/Altex25/avis-stades/issues/81)) ([fa8d8b7](https://github.com/Altex25/avis-stades/commit/fa8d8b780d91332cf0bf0268556c9ca9029206c0))
+* **deps:** bump the maven group in /backend with 3 updates ([#64](https://github.com/Altex25/avis-stades/issues/64)) ([c12b47d](https://github.com/Altex25/avis-stades/commit/c12b47de53de6699b9311f9e705b823175d58030))
+* normalize line endings with .gitattributes ([#4](https://github.com/Altex25/avis-stades/issues/4)) ([d56cd10](https://github.com/Altex25/avis-stades/commit/d56cd1056793d11973761ffd5c94271c6033095e))
+* normalize line endings with .gitattributes ([#4](https://github.com/Altex25/avis-stades/issues/4)) ([73e5ed3](https://github.com/Altex25/avis-stades/commit/73e5ed3e5b8e56ecf4856e0a8419888f8403610f))
+
 ## [0.2.0](https://github.com/Altex25/avis-stades/compare/v0.1.0...v0.2.0) (2026-11-16)
 
 
