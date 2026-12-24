@@ -1,0 +1,44 @@
+<div class="mx-auto max-w-[25rem] pt-6 md:pt-10">
+  <h1 class="text-2xl font-bold md:text-3xl">Recevoir un nouveau lien de confirmation</h1>
+
+  @if (sent()) {
+    <p #feedback tabindex="-1" role="status" class="mt-4 text-slate-700 focus:outline-none">
+      Si un compte non confirmé correspond à cette adresse, un nouveau lien vient de lui être
+      envoyé. Il est valable 24 heures et remplace les liens précédents.
+    </p>
+  } @else {
+    @if (generalError() || summaryError()) {
+      <section #feedback tabindex="-1" aria-labelledby="feedback-title" class="error-summary mt-6">
+        <h2 id="feedback-title" class="font-semibold text-red-800">
+          {{ generalError() ?? 'Le formulaire contient une erreur' }}
+        </h2>
+        @if (summaryError(); as message) {
+          <p class="mt-2 text-sm">
+            <a href="#email" (click)="focusEmail($event)"
+              >Adresse e-mail du compte : {{ message }}</a
+            >
+          </p>
+        }
+      </section>
+    }
+    <form class="mt-6 space-y-4" novalidate (submit)="resend($event)">
+      <div>
+        <label for="email" class="field-label">Adresse e-mail du compte</label>
+        <p id="email-hint" class="field-hint">Champ obligatoire. Format : nom&#64;exemple.fr.</p>
+        <input
+          id="email"
+          type="email"
+          autocomplete="email"
+          [formField]="form.email"
+          [attr.aria-invalid]="emailError() ? 'true' : null"
+          [attr.aria-describedby]="emailError() ? 'email-hint email-error' : 'email-hint'"
+          class="field-input"
+        />
+        @if (emailError(); as message) {
+          <p id="email-error" class="field-error">{{ message }}</p>
+        }
+      </div>
+      <button type="submit" class="btn-primary mt-2 w-full">Envoyer un nouveau lien</button>
+    </form>
+  }
+</div>

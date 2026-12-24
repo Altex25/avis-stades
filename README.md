@@ -37,7 +37,12 @@ Une release suit ces étapes :
 2. release-please ouvre sur `main` une pull request qui fixe la version et complète le `CHANGELOG.md` ;
    sa fusion crée le tag `vX.Y.Z` et la release GitHub ;
 3. une pull request ouverte automatiquement de `main` vers `develop` passe `develop` à la version de développement
-   suivante (`X.Y+1.0-SNAPSHOT`) ; elle se fusionne obligatoirement par un commit de fusion, jamais en squash.
+   suivante (`X.Y+1.0-SNAPSHOT`) ; le workflow active sa fusion automatique par commit de fusion, qui a lieu dès
+   que les vérifications sont vertes.
+
+Toutes les autres pull requests vers `develop` se fusionnent en squash. Le bouton de GitHub retient la dernière
+méthode utilisée : après une release, vérifier qu'il affiche bien « Squash and merge », ou fusionner en ligne de
+commande avec `gh pr merge <numéro> --squash`.
 
 Les étapes 2 et 3 utilisent le secret `RELEASE_PLEASE_TOKEN` : un jeton fine-grained limité au dépôt, avec les permissions
 Contents, Issues, Pull requests et Workflows en lecture et écriture. Il expire et doit être renouvelé.
@@ -190,11 +195,45 @@ les appels `/avis-stades/api` et `/avis-stades/actuator` à l'API lancée à l'�
 La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recette.alexandrepy.fr/avis-stades/
 ([ADR 0006](documentation/adr/0006-hosting-on-clever-cloud.md)).
 
-- **Déploiement continu** : chaque fusion sur `develop` dont la CI est verte est déployée par le workflow
-  « Deploy recette », qui attend la sonde de santé puis lance le test de fumée sur l'URL publique.
+- **Déploiement à la demande** : la recette n'est pas mise à jour à chaque fusion. Pour y déployer `develop`,
+  lancer le workflow « Deploy recette » (onglet Actions de GitHub, « Run workflow » sur `develop`) ou
+  `gh workflow run "Deploy recette" --ref develop`. Il refuse un commit dont la CI n'est pas verte, attend la
+  sonde de santé puis lance le test de fumée sur l'URL publique.
 - **Arrêt le soir** : le workflow « Recette power » arrête la recette chaque soir à 19 h UTC. Pour la relancer,
-  exécuter ce workflow avec l'action `start` (onglet Actions de GitHub) ou fusionner une nouvelle PR.
+  exécuter ce workflow avec l'action `start` ou lancer un déploiement.
 - **Profil Spring** : `recette`, qui lit les variables `POSTGRESQL_ADDON_*` fournies par l'add-on PostgreSQL.
+- **E-mails** : envoyés par le relais SMTP de Brevo (société française, données dans l'UE). Variables de
+  l'application Clever Cloud : `MAIL_USERNAME` et `MAIL_PASSWORD` (identifiant et clé SMTP Brevo),
+  `APP_MAIL_FROM` (expéditeur validé chez Brevo, au nom de l'association, par exemple
+  `Les Nomades du Ballon - Avis Stades <no-reply@alexandrepy.fr>`) et
+  `APP_BASE_URL` (`https://recette.alexandrepy.fr/avis-stades`, base des liens envoyés par e-mail).
+  Les e-mails sont en texte brut : ils ne portent pas de pixel de suivi. À la première réception en recette,
+  vérifier que le lien de confirmation pointe directement vers l'application et non vers une redirection Brevo.
+  En local, Mailpit capture les e-mails : http://localhost:8025. Choix et limites : [ADR 0007](documentation/adr/0007-account-registration-safeguards.md).
+- **Clé des codes à usage unique** : variable `ONE_TIME_CODE_KEY` de l'application Clever Cloud, à créer
+  **avant le premier déploiement** qui contient la double authentification (sinon l'application refuse de
+  démarrer). Valeur aléatoire d'au moins 32 caractères, propre à chaque environnement, par exemple tirée par
+  `openssl rand -base64 48`. La changer invalide seulement les codes en cours. Choix et limites :
+  [ADR 0009](documentation/adr/0009-second-factor-for-staff.md).
+- **Premier administrateur** : une fois par environnement, après l'inscription et la confirmation de son adresse,
+  l'exploitant lui donne le rôle depuis la console PostgreSQL de l'add-on :
+
+  ```sql
+  UPDATE user_account SET role = 'ADMIN', role_changed_at = now()
+  WHERE lower(email) = lower('adresse@exemple.fr') AND verified_at IS NOT NULL;
+  ```
+
+  La requête doit indiquer `UPDATE 1` ; `UPDATE 0` signifie que l'adresse est inconnue ou pas encore confirmée.
+  Le rôle s'applique dès la requête suivante. Cette commande ne sert qu'à amorcer l'environnement : ensuite, les
+  administrateurs donnent et retirent les rôles depuis la page « Administration » de l'application, chaque
+  changement étant journalisé et annoncé par e-mail au titulaire. Choix et limites :
+  [ADR 0010](documentation/adr/0010-account-roles.md).
+- **Suppression d'un compte** : chaque inscrit supprime lui-même son compte depuis « Mon compte » ; le dernier
+  administrateur doit d'abord en nommer un autre. Après la restauration d'une sauvegarde, les comptes supprimés
+  depuis la date de la sauvegarde reviennent : les supprimer de nouveau d'après les lignes `Account … deleted` du
+  journal. Choix et limites : [ADR 0011](documentation/adr/0011-account-deletion.md).
+- **Bandeau et indexation** : la recette affiche un bandeau « Environnement de test » et demande aux moteurs
+  de recherche de ne pas l'indexer (`X-Robots-Tag: noindex, nofollow`).
 - **Identifiants** : secrets `CLEVER_TOKEN` et `CLEVER_SECRET`, variables `CLEVER_APP_ID` et `RECETTE_URL`,
   dans l'environnement GitHub « recette ».
 

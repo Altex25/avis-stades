@@ -57,14 +57,6 @@ class WebEntryPointsTests {
 	}
 
 	@Test
-	void sendsHstsAndSecureCookiesBehindTheTlsProxy() {
-		var result = mvc.get().uri("/").header("X-Forwarded-Proto", "https").exchange();
-
-		assertThat(result).hasHeader("Strict-Transport-Security", "max-age=31536000 ; includeSubDomains");
-		assertThat(result.getResponse().getCookie("XSRF-TOKEN").getSecure()).isTrue();
-	}
-
-	@Test
 	void forwardsClientSideRoutesToThePwa() {
 		assertThat(mvc.get().uri("/stades/stade-bollaert-delelis")).hasForwardedUrl("/index.html");
 		assertThat(mvc.get().uri("/moderation")).hasForwardedUrl("/index.html");

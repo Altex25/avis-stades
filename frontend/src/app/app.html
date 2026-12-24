@@ -5,10 +5,82 @@
   >Aller au contenu</a
 >
 <header class="border-b border-slate-200 bg-white">
-  <div class="mx-auto max-w-3xl p-4">
-    <a routerLink="/" class="text-lg font-bold text-slate-900">Avis Stades</a>
+  @if (isTestEnvironment()) {
+    <p class="bg-amber-100 px-4 py-2 text-center font-medium text-slate-900">
+      Environnement de test : n'y saisissez pas de données réelles.
+    </p>
+  }
+  <div class="mx-auto flex max-w-[65rem] flex-wrap items-center justify-between gap-2 p-4">
+    <a routerLink="/" class="text-lg font-bold text-slate-900 no-underline hover:text-slate-900"
+      >Avis Stades</a
+    >
+    <nav aria-label="Compte" class="flex flex-wrap items-center gap-2 text-sm font-medium">
+      @if (session.user(); as user) {
+        @if (user.role === 'MODERATOR' || user.role === 'ADMIN') {
+          <a
+            routerLink="/moderation"
+            routerLinkActive="font-bold"
+            ariaCurrentWhenActive="page"
+            class="btn-secondary"
+            >Modération</a
+          >
+        }
+        @if (user.role === 'ADMIN') {
+          <a
+            routerLink="/administration"
+            routerLinkActive="font-bold"
+            ariaCurrentWhenActive="page"
+            class="btn-secondary"
+            >Administration</a
+          >
+        }
+        <a
+          routerLink="/mon-compte"
+          routerLinkActive="font-bold"
+          ariaCurrentWhenActive="page"
+          class="btn-secondary"
+          >{{ user.pseudo }}<span class="sr-only">, mon compte</span></a
+        >
+        <button type="button" (click)="signOut()" class="btn-secondary">Se déconnecter</button>
+      } @else {
+        <a
+          routerLink="/connexion"
+          routerLinkActive="font-bold"
+          ariaCurrentWhenActive="page"
+          class="btn-secondary"
+          >Se connecter</a
+        >
+        <a
+          routerLink="/inscription"
+          routerLinkActive="font-bold"
+          ariaCurrentWhenActive="page"
+          class="btn-secondary"
+          >Créer un compte</a
+        >
+      }
+    </nav>
   </div>
 </header>
-<main #content id="contenu" tabindex="-1" class="mx-auto max-w-3xl p-4 focus:outline-none">
+<main #content id="contenu" tabindex="-1" class="mx-auto max-w-[65rem] p-4 focus:outline-none">
+  @if (signOutFailed()) {
+    <p
+      #signOutFailed
+      role="alert"
+      tabindex="-1"
+      class="mb-4 rounded border border-red-700 bg-red-50 p-3 text-red-900 focus:outline-2 focus:outline-blue-700"
+    >
+      La déconnexion a échoué. Vérifiez votre connexion et réessayez.
+    </p>
+  }
+  @if (notice.message(); as message) {
+    <p
+      #shellNotice
+      role="status"
+      tabindex="-1"
+      class="mb-4 rounded border border-green-700 bg-green-50 p-3 text-green-900 focus:outline-2 focus:outline-blue-700"
+    >
+      {{ message }}
+    </p>
+  }
   <router-outlet />
 </main>
