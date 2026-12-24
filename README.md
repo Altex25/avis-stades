@@ -103,6 +103,20 @@ npm run e2e
 
 La variable `E2E_BASE_URL` permet de viser une autre adresse.
 
+### Test de charge
+
+Le script k6 `infra/load/stadium-search.js` simule 200 utilisateurs qui cherchent un stade pendant une minute. Il échoue
+si le 95e centile dépasse 800 ms ou si plus de 1 % des requêtes échouent. Avec l'application lancée sur le port 8080 :
+
+```bash
+docker run --rm -i -e BASE_URL=http://host.docker.internal:8080/avis-stades grafana/k6:2.4.0 run - < infra/load/stadium-search.js
+```
+
+Sur macOS, avec Colima, quelques connexions peuvent expirer (`dial: i/o timeout`) au démarrage des 200 utilisateurs : elles
+viennent du réseau de Docker, pas de l'application.
+
+Ne pas viser la recette sans avoir vérifié les conditions de l'hébergeur : son instance est petite et partagée.
+
 ### Intégration continue
 
 Chaque pull request et chaque push sur `develop` ou `main` déclenchent les vérifications suivantes, qui tournent aussi chaque nuit :
@@ -189,6 +203,32 @@ npm start
 
 La PWA est alors disponible sur http://localhost:4200/avis-stades/, avec rechargement à chaque modification. Elle transmet
 les appels `/avis-stades/api` et `/avis-stades/actuator` à l'API lancée à l'étape 2 (`frontend/proxy.conf.json`).
+
+## Compléter le catalogue des stades
+
+Le catalogue est livré par les migrations Flyway et complété au fil du temps (ADR 0012). Pour ajouter un stade, créer une
+**nouvelle** migration `backend/src/main/resources/db/migration/V{n}__add_{stade}.sql`, avec le numéro qui suit la
+dernière ; une migration déjà déployée ne se modifie jamais.
+
+```sql
+INSERT INTO stadium (slug, name, city, country, other_names, capacity, location) VALUES
+    ('stade-geoffroy-guichard', 'Stade Geoffroy-Guichard', 'Saint-Étienne', 'FR', 'Le Chaudron', 41965,
+     ST_SetSRID(ST_MakePoint(4.39017, 45.46075), 4326)::geography);
+
+INSERT INTO club (name, short_names, stadium_id)
+SELECT 'AS Saint-Étienne', 'ASSE', id FROM stadium WHERE slug = 'stade-geoffroy-guichard';
+```
+
+- `slug` : le nom en minuscules, sans accents, séparé par des tirets ; il sert d'adresse et ne change plus. S'il existe déjà,
+  ajouter la ville (`stade-municipal-beauvais`).
+- `name` : le nom d'usage ; `city` : la ville en français. Les autres noms (sponsor, ancien nom, nom local de la ville)
+  vont dans `other_names`, les sigles du club dans `short_names` : ils servent seulement à la recherche.
+  Un stade que le club a quitté n'est pas un autre nom du nouveau : c'est un autre stade.
+- `ST_MakePoint` prend la **longitude** puis la latitude. `other_names`, `capacity`, `location` et le club sont facultatifs.
+- Pour un nouveau pays, l'ajouter d'abord à `country`, puis donner ses limites géographiques dans `StadiumDataTests`.
+- Un club qui déménage se corrige par un `UPDATE` de son `stadium_id`. Un stade n'est jamais supprimé.
+
+Vérifier ensuite avec `./mvnw test -Dtest='Stadium*Tests'`.
 
 ## Recette
 

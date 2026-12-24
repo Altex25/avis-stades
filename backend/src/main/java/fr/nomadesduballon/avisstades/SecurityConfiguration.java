@@ -57,7 +57,7 @@ class SecurityConfiguration {
 		http.authorizeHttpRequests(requests -> requests
 			.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 			.requestMatchers("/actuator/**").denyAll()
-			.requestMatchers(HttpMethod.GET, "/api/stadiums", "/api/environment").permitAll()
+			.requestMatchers(HttpMethod.GET, "/api/stadiums", "/api/stadiums/*", "/api/environment").permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/accounts", "/api/accounts/verifications",
 					"/api/accounts/verification-links", "/api/session")
 			.permitAll()
