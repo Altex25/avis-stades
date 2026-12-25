@@ -72,6 +72,22 @@ describe('StadiumPage', () => {
     expect(back.querySelector('[aria-hidden=true]')!.textContent?.trim()).toBe('←');
   }
 
+  it('invites to give a review', async () => {
+    const page = await openWithoutReview(bollaert);
+
+    const link = Array.from(page.querySelectorAll('a')).find(
+      (candidate) => text(candidate) === 'Donner mon avis',
+    )!;
+    expect(link.getAttribute('href')).toBe('/stades/stade-bollaert-delelis/avis');
+    expect(link.classList).toContain('btn-primary');
+  });
+
+  it('does not invite to review an unknown stadium', async () => {
+    const page = await open('stade-inconnu', null, 404);
+
+    expect(page.textContent).not.toContain('Donner mon avis');
+  });
+
   it('shows the stadium', async () => {
     const page = await openWithoutReview(bollaert);
 

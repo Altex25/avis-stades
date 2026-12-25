@@ -8,10 +8,18 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, exhaustMap, startWith, switchMap } from 'rxjs';
 import { LoadStatus } from './load-status';
 import { Review, ReviewApi, ReviewPage } from './review-api';
-import { criterionLabel, dayText, euros, instantText, ratingText } from './review-labels';
+import {
+  criterionLabel,
+  dayText,
+  euros,
+  instantText,
+  ratingText,
+  transportLabel,
+} from './review-labels';
 
 /**
  * Published reviews of a stadium, from the newest, ten at a time. A review published meanwhile shifts the pages: one
@@ -19,12 +27,13 @@ import { criterionLabel, dayText, euros, instantText, ratingText } from './revie
  */
 @Component({
   selector: 'app-stadium-reviews',
-  imports: [LoadStatus],
+  imports: [LoadStatus, RouterLink],
   templateUrl: './stadium-reviews.html',
   host: { class: 'block lg:col-start-1 lg:row-start-2' },
 })
 export class StadiumReviews {
   readonly stadiumId = input.required<string>();
+  readonly slug = input.required<string>();
 
   private readonly api = inject(ReviewApi);
   private readonly injector = inject(Injector);
@@ -40,6 +49,7 @@ export class StadiumReviews {
   protected readonly retryable = signal(false);
 
   protected readonly criterionLabel = criterionLabel;
+  protected readonly transportLabel = transportLabel;
   protected readonly ratingText = ratingText;
   protected readonly euros = euros;
   protected readonly dayText = dayText;

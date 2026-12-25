@@ -48,15 +48,22 @@ export class Session {
 
   /** Reads the session kept by the server; an unreachable server leaves the visitor anonymous. */
   async load(): Promise<void> {
+    if (!(await this.refresh())) {
+      this.current.set(null);
+    }
+    this.read.set(true);
+  }
+
+  /** Reads the session again; the user stays as they were, and false is returned, when the server does not answer. */
+  async refresh(): Promise<boolean> {
     try {
       const response = await firstValueFrom(
         this.http.get<SignedInUser>('api/session', { observe: 'response' }),
       );
       this.current.set(response.status === 200 ? response.body : null);
+      return true;
     } catch {
-      this.current.set(null);
-    } finally {
-      this.read.set(true);
+      return false;
     }
   }
 

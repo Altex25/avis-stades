@@ -9,14 +9,28 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, Subject, catchError, exhaustMap, startWith, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  concat,
+  exhaustMap,
+  of,
+  startWith,
+  switchMap,
+  timer,
+} from 'rxjs';
 import { LoadStatus } from './load-status';
+import { RecentPublication } from './recent-publication';
 import { ReviewApi, StadiumStatistics } from './review-api';
 import { costLabel, criterionLabel, euros, ratingText } from './review-labels';
 
+/** Time left to the server to compute the averages again after a publication. */
+const COMPUTATION_DELAY = 2000;
+
 /**
  * Averages of a stadium: accessibility first, then the other ratings and the average cost of a trip. Shows nothing
- * when the stadium has no review. Its host has no box of its own: its blocks take their place in the grid of the page.
+ * when the stadium has no review, and reads them once more when one has just been published. Its host has no box of its own: its blocks take their place in the grid of the page.
  */
 @Component({
   selector: 'app-stadium-figures',
@@ -28,6 +42,7 @@ export class StadiumFigures {
   readonly stadiumId = input.required<string>();
 
   private readonly api = inject(ReviewApi);
+  private readonly recent = inject(RecentPublication);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly attempts = new Subject<void>();
@@ -63,6 +78,7 @@ export class StadiumFigures {
           return this.attempts.pipe(
             startWith(undefined),
             exhaustMap(() => this.load(stadiumId)),
+            switchMap((statistics) => concat(of(statistics), this.readAgain(stadiumId))),
           );
         }),
         takeUntilDestroyed(),
@@ -71,6 +87,7 @@ export class StadiumFigures {
         this.loading.set(false);
         this.loaded.set(statistics);
         if (this.retryable()) {
+          this.retryable.set(false);
           afterNextRender(() => this.focusFirstHeading(), { injector: this.injector });
         }
       });
@@ -91,6 +108,16 @@ export class StadiumFigures {
         return EMPTY;
       }),
     );
+  }
+
+  /** Second reading after a publication; if it fails, the first averages stay. */
+  private readAgain(stadiumId: string) {
+    return this.recent.take(stadiumId)
+      ? timer(COMPUTATION_DELAY).pipe(
+          switchMap(() => this.api.statistics(stadiumId)),
+          catchError(() => EMPTY),
+        )
+      : EMPTY;
   }
 
   /** The button that had the focus is gone: goes on to the first block, or to the page heading without any. */

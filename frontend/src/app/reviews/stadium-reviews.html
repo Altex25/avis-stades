@@ -2,7 +2,8 @@
 @if (reviews(); as shown) {
   @if (shown.length === 0) {
     <p class="mt-1 text-slate-700">
-      Pas encore d'avis sur ce stade. Vous y êtes allé ? Vous pourrez bientôt donner le premier.
+      Pas encore d'avis sur ce stade. Vous y êtes allé ?
+      <a [routerLink]="['/stades', slug(), 'avis']">Donnez le premier</a>.
     </p>
   } @else {
     <p class="mt-1 text-sm text-slate-600">Du plus récent au plus ancien</p>
@@ -33,6 +34,11 @@
           }
           @if (review.totalCost !== null) {
             <p class="mt-2 text-sm text-slate-700">Déplacement : {{ euros(review.totalCost) }}</p>
+          }
+          @if (review.transport) {
+            <p class="mt-2 text-sm text-slate-700">
+              Transport : {{ transportLabel(review.transport).toLowerCase() }}
+            </p>
           }
           @if (review.ratings.length > 0) {
             <details class="mt-2 text-sm">

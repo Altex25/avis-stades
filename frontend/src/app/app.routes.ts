@@ -11,6 +11,9 @@ import { RoleManagement } from './admin/role-management';
 import { AccountRoleForm } from './admin/account-role-form';
 import { MyAccountPage } from './my-account/my-account';
 import { AccountDeletion } from './my-account/account-deletion';
+import { leaveGuard } from './reviews/leave-dialog';
+import { ReviewForm } from './reviews/review-form';
+import { signedInGuard } from './account/signed-in-guard';
 import { StadiumPage } from './stadiums/stadium-page';
 import { stadiumResolver, stadiumTitle } from './stadiums/stadium-resolver';
 
@@ -19,7 +22,16 @@ export const routes: Routes = [
   {
     path: 'stades/:slug',
     resolve: { lookup: stadiumResolver },
-    children: [{ path: '', component: StadiumPage, title: stadiumTitle }],
+    children: [
+      { path: '', component: StadiumPage, title: stadiumTitle },
+      {
+        path: 'avis',
+        component: ReviewForm,
+        title: 'Donner mon avis',
+        canActivate: [signedInGuard],
+        canDeactivate: [leaveGuard],
+      },
+    ],
   },
   { path: 'inscription', component: Register, title: 'Créer un compte' },
   { path: 'connexion', component: Login, title: 'Se connecter' },

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { Review } from './review-api';
 import { StadiumReviews } from './stadium-reviews';
 
@@ -20,6 +21,7 @@ describe('StadiumReviews', () => {
       { criterion: 'REDUCED_MOBILITY', value: 4 },
     ],
     totalCost: 82,
+    transport: null,
     comment: 'Belle ambiance.',
     demo: false,
     ...changes,
@@ -27,11 +29,12 @@ describe('StadiumReviews', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StadiumReviews);
     fixture.componentRef.setInput('stadiumId', 's1');
+    fixture.componentRef.setInput('slug', 'san-siro');
     page = fixture.nativeElement;
     document.body.append(page);
     await fixture.whenStable();
@@ -108,13 +111,23 @@ describe('StadiumReviews', () => {
     expect(page.querySelector('img')).toBeNull();
   });
 
+  it('tells how the author travelled', async () => {
+    await answer([review('1', { transport: 'SUPPORTER_COACH' }), review('2')]);
+
+    expect(text(items()[0])).toContain('Transport : car de supporters');
+    expect(text(items()[1])).not.toContain('Transport');
+  });
+
   it('invites to give the first review', async () => {
     await answer([]);
 
     expect(text(page.querySelector('h2'))).toBe('Avis');
-    expect(page.textContent).toContain(
-      "Pas encore d'avis sur ce stade. Vous y êtes allé ? Vous pourrez bientôt donner le premier.",
+    expect(text(page)).toContain(
+      "Pas encore d'avis sur ce stade. Vous y êtes allé ? Donnez le premier.",
     );
+    const link = page.querySelector('a')!;
+    expect(text(link)).toBe('Donnez le premier');
+    expect(link.getAttribute('href')).toBe('/stades/san-siro/avis');
     expect(page.textContent).not.toContain('Du plus récent');
   });
 

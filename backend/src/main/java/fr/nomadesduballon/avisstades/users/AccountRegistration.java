@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import fr.nomadesduballon.avisstades.RequestRateLimiter;
+
 /**
  * Registers accounts, verifies their e-mail address and purges registrations that were never confirmed.
  */
@@ -23,7 +25,7 @@ class AccountRegistration {
 
 	private static final Logger LOG = LoggerFactory.getLogger(AccountRegistration.class);
 
-	static final String TERMS_VERSION = "2026-12-07-provisional";
+	static final String TERMS_VERSION = "2026-12-25-provisional";
 
 	static final Duration LINK_VALIDITY = Duration.ofHours(24);
 

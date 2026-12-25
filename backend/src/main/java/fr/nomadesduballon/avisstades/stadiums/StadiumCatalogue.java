@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
  * Read access to the stadium catalogue. Lists are sorted by slug, that is by name without accents.
  */
 @Repository
-class StadiumCatalogue {
+class StadiumCatalogue implements StadiumDirectory {
 
 	private static final String STADIUMS = """
 			SELECT s.id, s.slug, s.name, s.city, c.name AS country, s.capacity,
@@ -67,6 +67,14 @@ class StadiumCatalogue {
 			.param("slug", slug.replace('\0', ' '))
 			.query(StadiumCatalogue::details)
 			.optional();
+	}
+
+	@Override
+	public boolean exists(UUID stadiumId) {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM stadium WHERE id = :id)")
+			.param("id", stadiumId)
+			.query(Boolean.class)
+			.single();
 	}
 
 	private static StadiumSummary summary(ResultSet row, int index) throws SQLException {

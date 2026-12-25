@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 /** What a review rates from 1 to 5. */
 export type Criterion =
@@ -8,6 +8,17 @@ export type Criterion =
 
 /** Expense items of a trip. */
 export type CostType = 'TRANSPORT' | 'TICKET' | 'LODGING' | 'FOOD' | 'OTHER';
+
+/** Main means of transport of a trip. */
+export type TransportMode =
+  | 'CAR'
+  | 'CARPOOL'
+  | 'TRAIN'
+  | 'SUPPORTER_COACH'
+  | 'PLANE'
+  | 'PUBLIC_TRANSPORT'
+  | 'WALK_OR_BIKE'
+  | 'OTHER';
 
 /** Average of a criterion, null when none of the `count` reviews rates it. */
 export interface CriterionAverage {
@@ -28,7 +39,7 @@ export interface StadiumStatistics {
   } | null;
 }
 
-/** Published review; `author` is null when the account no longer exists. */
+/** Published review; `author` is null when the account no longer exists, `transport` when it is not given. */
 export interface Review {
   id: string;
   author: string | null;
@@ -37,8 +48,20 @@ export interface Review {
   rating: number | null;
   ratings: { criterion: Criterion; value: number }[];
   totalCost: number | null;
+  transport: TransportMode | null;
   comment: string | null;
   demo: boolean;
+}
+
+/** Review to publish; `id` is created once by the browser, so that sending it again never publishes it twice. */
+export interface NewReview {
+  id: string;
+  visitedOn: string;
+  ratings: Partial<Record<Criterion, number>>;
+  costs: Partial<Record<CostType, number>>;
+  transport?: TransportMode;
+  departureCity?: string;
+  comment?: string;
 }
 
 /** Part of the reviews of a stadium, from the newest. */
@@ -47,7 +70,7 @@ export interface ReviewPage {
   hasMore: boolean;
 }
 
-/** Public routes of the API on the reviews of a stadium; unsubscribing cancels a request. */
+/** Routes of the API on the reviews of a stadium; unsubscribing cancels a request. */
 @Injectable({ providedIn: 'root' })
 export class ReviewApi {
   private readonly http = inject(HttpClient);
@@ -59,5 +82,12 @@ export class ReviewApi {
   /** Reads a page of reviews; the first one is 0. */
   reviews(stadiumId: string, page: number): Observable<ReviewPage> {
     return this.http.get<ReviewPage>(`api/stadiums/${stadiumId}/reviews`, { params: { page } });
+  }
+
+  /** Publishes a review; `created` is false when an earlier request had already published it. */
+  publish(stadiumId: string, review: NewReview): Observable<{ created: boolean }> {
+    return this.http
+      .post(`api/stadiums/${stadiumId}/reviews`, review, { observe: 'response' })
+      .pipe(map((response) => ({ created: response.status === 201 })));
   }
 }

@@ -115,6 +115,13 @@ class DemoReviewsTests {
 	}
 
 	@Test
+	void givesTheTransportOfMostReviews() {
+		load();
+
+		assertThat(count("FROM review WHERE demo AND transport_mode IS NOT NULL")).isBetween(21, 25);
+	}
+
+	@Test
 	void startsEvenIfAPseudoIsTaken() {
 		load();
 		samples.clear();
