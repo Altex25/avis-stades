@@ -1,0 +1,81 @@
+<h2 tabindex="-1" class="text-xl font-semibold">Avis</h2>
+@if (reviews(); as shown) {
+  @if (shown.length === 0) {
+    <p class="mt-1 text-slate-700">
+      Pas encore d'avis sur ce stade. Vous y êtes allé ? Vous pourrez bientôt donner le premier.
+    </p>
+  } @else {
+    <p class="mt-1 text-sm text-slate-600">Du plus récent au plus ancien</p>
+    <ul role="list" data-reviews class="mt-3">
+      @for (review of shown; track review.id) {
+        <li class="border-t border-slate-200 py-4">
+          <div class="flex items-baseline justify-between gap-4">
+            <h3 [id]="'review-' + review.id" tabindex="-1" class="font-semibold wrap-anywhere">
+              {{ review.author ?? 'Compte supprimé' }}
+            </h3>
+            @if (review.rating !== null) {
+              <p class="shrink-0 font-semibold">{{ ratingText(review.rating) }}</p>
+            }
+          </div>
+          @if (review.demo) {
+            <p class="mt-1 text-sm font-medium text-slate-900">Avis de démonstration</p>
+          }
+          <p class="text-sm text-slate-600">
+            Visite du {{ dayText(review.visitedOn) }}, publié le
+            {{ instantText(review.publishedAt) }}
+          </p>
+          @if (review.comment) {
+            <p
+              data-comment
+              class="mt-2 whitespace-pre-line wrap-anywhere text-slate-700"
+              [textContent]="review.comment"
+            ></p>
+          }
+          @if (review.totalCost !== null) {
+            <p class="mt-2 text-sm text-slate-700">Déplacement : {{ euros(review.totalCost) }}</p>
+          }
+          @if (review.ratings.length > 0) {
+            <details class="mt-2 text-sm">
+              <summary
+                class="w-fit cursor-pointer text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                Détail des notes
+              </summary>
+              <ul role="list" class="mt-2 grid gap-1 sm:grid-cols-2">
+                @for (rating of review.ratings; track rating.criterion) {
+                  <li>{{ criterionLabel(rating.criterion) }} : {{ rating.value }} sur 5</li>
+                }
+              </ul>
+            </details>
+          }
+        </li>
+      }
+    </ul>
+    @if (failed()) {
+      <p id="more-reviews-error" role="alert" class="text-sm text-red-800">
+        Les avis suivants n'ont pas pu être chargés.
+      </p>
+    }
+    @if (hasMore()) {
+      <button
+        type="button"
+        (click)="loadNext()"
+        [attr.aria-disabled]="loading() ? 'true' : null"
+        [attr.aria-describedby]="failed() ? 'more-reviews-error' : null"
+        class="btn-secondary mt-3"
+      >
+        {{ retryable() ? 'Réessayer' : "Voir plus d'avis" }}
+      </button>
+    }
+  }
+} @else {
+  <app-load-status
+    name="reviews"
+    loadingText="Chargement des avis…"
+    errorText="Les avis n'ont pas pu être chargés."
+    [loading]="loading()"
+    [failed]="failed()"
+    [retryable]="retryable()"
+    (again)="loadNext()"
+  />
+}

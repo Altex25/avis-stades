@@ -74,6 +74,81 @@ test.describe('single deployable', () => {
     await expect(field).toBeInViewport();
   });
 
+  test('shows the ratings, costs and reviews of a stadium', { tag: '@demo' }, async ({ page }) => {
+    const axe = () =>
+      new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+    const reviews = page.locator('[data-reviews] > li');
+
+    await page.goto('stades/stade-bollaert-delelis');
+
+    await expect(page.getByRole('heading', { name: 'Accessibilité PMR' })).toBeVisible();
+    await expect(page.getByText('9 avis sur 12 la renseignent.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Total/ })).toBeVisible();
+    await expect(reviews).toHaveCount(10);
+    await expect(reviews.first()).toContainText('Avis de démonstration');
+    const card = (await page.locator('app-stadium-figures > div').boundingBox())!;
+    const lastLine = (await page.getByText(/^\s*Par supporter/).boundingBox())!;
+    expect(card.y + card.height - lastLine.y - lastLine.height).toBeLessThan(40);
+    expect((await axe()).violations).toEqual([]);
+
+    await reviews.first().getByText('Détail des notes').press('Enter');
+    await expect(reviews.first().getByText('Ambiance : 4 sur 5')).toBeVisible();
+    await page.getByRole('button', { name: "Voir plus d'avis" }).press('Enter');
+    await expect(reviews).toHaveCount(12);
+    const firstNew = reviews.nth(10).getByRole('heading');
+    await expect(firstNew).toBeFocused();
+    await expect(firstNew).toHaveCSS('outline-style', 'solid');
+    await expect(page.getByRole('button', { name: "Voir plus d'avis" })).toHaveCount(0);
+    await expect(page.getByText('Avis de démonstration masqué.')).toHaveCount(0);
+    expect((await axe()).violations).toEqual([]);
+  });
+
+  test('says accessibly that a stadium has no review', { tag: '@demo' }, async ({ page }) => {
+    await page.goto('stades/san-siro');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('San Siro');
+    await expect(page.getByText("Pas encore d'avis sur ce stade.")).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test('keeps a long comment within a narrow screen', { tag: '@demo' }, async ({ page }) => {
+    await page.route('**/api/stadiums/*/reviews?page=0', (route) =>
+      route.fulfill({
+        json: {
+          reviews: [
+            {
+              id: 'r1',
+              author: 'W'.repeat(30),
+              visitedOn: '2026-11-09',
+              publishedAt: '2026-11-12T10:00:00Z',
+              rating: 4.3,
+              ratings: [{ criterion: 'VALUE_FOR_MONEY', value: 4 }],
+              totalCost: 1082.5,
+              comment: `Début\n${'a'.repeat(1990)}`,
+              demo: true,
+            },
+          ],
+          hasMore: false,
+        },
+      }),
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+
+    await page.goto('stades/stade-bollaert-delelis');
+
+    await expect(page.getByText(/^Début/)).toHaveCSS('white-space-collapse', 'preserve-breaks');
+    await expect(page.getByRole('row', { name: /^Total/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+  });
+
   test('validates the registration form accessibly without sending it', async ({ page }) => {
     await page.goto('inscription');
     await expect(page).toHaveTitle('Créer un compte · Avis Stades');
@@ -96,7 +171,6 @@ test.describe('single deployable', () => {
     ['nouveau-lien', 'Recevoir un nouveau lien de confirmation'],
     ['conditions-utilisation', "Conditions d'utilisation"],
     ['page-inconnue', 'Page introuvable'],
-    ['stades/san-siro', 'San Siro'],
     ['stades/inconnu', 'Stade introuvable'],
     ['moderation', 'Espace modération'],
     ['administration', 'Administration'],

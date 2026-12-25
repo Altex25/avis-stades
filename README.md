@@ -101,7 +101,21 @@ npx playwright install chromium
 npm run e2e
 ```
 
-La variable `E2E_BASE_URL` permet de viser une autre adresse.
+La variable `E2E_BASE_URL` permet de viser une autre adresse. Le test lit les avis de démonstration : l'application doit
+être lancée avec le profil `local` ou `recette`, ou avec la variable
+`SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/demo`.
+
+### Mesure de vitesse
+
+Le script `frontend/e2e/stadium-page-speed.mjs` ouvre la fiche d'un stade trois fois, sur un téléphone simulé en 4G lente
+et sans cache. Il échoue si les notes mettent 2 s ou plus à s'afficher (médiane), ou si la page pèse 1 Mo ou plus :
+
+```bash
+cd frontend
+node e2e/stadium-page-speed.mjs
+```
+
+Une autre adresse peut être donnée en argument.
 
 ### Test de charge
 
@@ -229,6 +243,13 @@ SELECT 'AS Saint-Étienne', 'ASSE', id FROM stadium WHERE slug = 'stade-geoffroy
 - Un club qui déménage se corrige par un `UPDATE` de son `stadium_id`. Un stade n'est jamais supprimé.
 
 Vérifier ensuite avec `./mvnw test -Dtest='Stadium*Tests'`.
+
+## Avis de démonstration
+
+Les profils `local` et `recette` chargent des avis fictifs sur cinq stades, chacun signalé par « Avis de démonstration »
+(`backend/src/main/resources/db/demo/R__demo_reviews.sql`). La configuration par défaut ne les charge pas. Flyway rejoue le
+script dès qu'il change : il supprime et recrée seulement les avis fictifs. Ne pas supprimer ce fichier : une base qui l'a
+déjà reçu ne démarrerait plus. Choix et limites : [ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md).
 
 ## Recette
 

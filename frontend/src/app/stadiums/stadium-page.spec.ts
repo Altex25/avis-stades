@@ -9,6 +9,7 @@ import { StadiumDetails } from './stadium-api';
 
 describe('StadiumPage', () => {
   let http: HttpTestingController;
+  let fixture: RouterTestingHarness['fixture'];
 
   const bollaert: StadiumDetails = {
     id: '1',
@@ -44,15 +45,23 @@ describe('StadiumPage', () => {
     const request = http.expectOne(`api/stadiums/${slug}`);
     request.flush(body, status === 200 ? {} : { status, statusText: 'Error' });
     await navigation;
-    harness.detectChanges();
+    fixture = harness.fixture;
+    await fixture.whenStable();
     return harness.fixture.nativeElement as HTMLElement;
   }
 
-  const facts = (page: HTMLElement) =>
-    Array.from(page.querySelectorAll('dt')).map((term) => [
-      text(term),
-      text(term.nextElementSibling),
-    ]);
+  const description = (page: HTMLElement) => text(page.querySelector('h1')!.nextElementSibling);
+
+  const statistics = (id: string) => http.expectOne(`api/stadiums/${id}/statistics`);
+  const reviews = (id: string) => http.expectOne(`api/stadiums/${id}/reviews?page=0`);
+
+  async function openWithoutReview(stadium: StadiumDetails) {
+    const page = await open(stadium.slug, stadium);
+    statistics(stadium.id).flush({ reviewCount: 0, rating: null, ratings: [], costs: null });
+    reviews(stadium.id).flush({ reviews: [], hasMore: false });
+    await fixture.whenStable();
+    return page;
+  }
 
   function expectWayBack(page: HTMLElement) {
     const back = Array.from(page.querySelectorAll('a')).find((link) =>
@@ -64,30 +73,53 @@ describe('StadiumPage', () => {
   }
 
   it('shows the stadium', async () => {
-    const page = await open('stade-bollaert-delelis', bollaert);
+    const page = await openWithoutReview(bollaert);
 
     expect(document.title).toBe('Stade Bollaert-Delelis · Avis Stades');
     expect(Array.from(page.querySelectorAll('h1')).map(text)).toEqual(['Stade Bollaert-Delelis']);
-    expect(facts(page)).toEqual([
-      ['Ville', 'Lens'],
-      ['Pays', 'France'],
-      ['Club résident', 'RC Lens'],
-      ['Capacité', '38 223 places'],
-    ]);
+    expect(description(page)).toBe('Lens, France · RC Lens · 38 223 places');
     expect(page.textContent).toContain("Pas encore d'avis sur ce stade.");
+    expect(Array.from(page.querySelectorAll('h2')).map(text)).toEqual(['Avis']);
     expectWayBack(page);
   });
 
   it('names several clubs', async () => {
-    const page = await open('san-siro', { ...bollaert, clubs: ['AC Milan', 'Inter Milan'] });
+    const page = await openWithoutReview({ ...bollaert, clubs: ['AC Milan', 'Inter Milan'] });
 
-    expect(facts(page)).toContainEqual(['Clubs résidents', 'AC Milan, Inter Milan']);
+    expect(description(page)).toBe('Lens, France · AC Milan, Inter Milan · 38 223 places');
   });
 
   it('omits what is unknown', async () => {
-    const page = await open('stade', { ...bollaert, clubs: [], capacity: null });
+    const page = await openWithoutReview({ ...bollaert, clubs: [], capacity: null });
 
-    expect(facts(page).map(([term]) => term)).toEqual(['Ville', 'Pays']);
+    expect(description(page)).toBe('Lens, France');
+  });
+
+  it('loads the figures and the reviews at the same time', async () => {
+    const page = await open('stade-bollaert-delelis', bollaert);
+
+    expect(Array.from(page.querySelectorAll('[role=status]')).map(text)).toEqual([
+      'Chargement des notes et des coûts…',
+      'Chargement des avis…',
+    ]);
+    statistics('1');
+    reviews('1');
+  });
+
+  it('shows the reviews when the figures fail, and the reverse', async () => {
+    const page = await open('stade-bollaert-delelis', bollaert);
+    statistics('1').flush(null, { status: 503, statusText: 'Unavailable' });
+    reviews('1').flush({ reviews: [], hasMore: false });
+    await fixture.whenStable();
+    expect(text(page.querySelector('[role=alert]'))).toContain('Les notes et les coûts');
+    expect(page.textContent).toContain("Pas encore d'avis sur ce stade.");
+
+    page.querySelector('button')!.click();
+    await fixture.whenStable();
+    statistics('1').flush({ reviewCount: 1, rating: 4, ratings: [], costs: null });
+    await fixture.whenStable();
+    expect(page.querySelector('[role=alert]')).toBeNull();
+    expect(page.textContent).toContain('Accessibilité PMR');
   });
 
   it('says when the stadium is unknown', async () => {
