@@ -7,6 +7,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import fr.nomadesduballon.avisstades.reviews.ReviewDeleted;
 import fr.nomadesduballon.avisstades.reviews.ReviewHidden;
 import fr.nomadesduballon.avisstades.reviews.ReviewPublished;
 
@@ -30,6 +31,11 @@ class StatisticsRefresh {
 
 	@ApplicationModuleListener
 	void on(ReviewHidden event) {
+		statistics.recompute(event.stadiumId());
+	}
+
+	@ApplicationModuleListener
+	void on(ReviewDeleted event) {
 		statistics.recompute(event.stadiumId());
 	}
 

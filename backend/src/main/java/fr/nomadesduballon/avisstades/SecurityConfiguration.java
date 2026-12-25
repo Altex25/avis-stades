@@ -25,14 +25,15 @@ import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
- * HTTP security of the single deployable: the health probe, the read-only catalogue with its reviews and averages, the registration and sign-in
- * endpoints are public, the PWA is served on {@code GET}, and every other request is denied. Moderation and
- * administration routes require the role and, natively, both the password and the one-time code factors; a missing
- * code is answered with a problem detail that the PWA recognises, and members are refused without being asked for
- * a code. Before any rule is applied, the users module brings the session up to date with the stored account, so
- * that a change of role counts from the next request. The CSRF token is kept
- * in a cookie readable by the PWA, and renewed on sign-in. A signed-in user reads and deletes their own account. Signing out invalidates the session, deletes its cookie
- * and answers without content. A test environment asks search engines not to index it.
+ * HTTP security of the single deployable: the health probe, the read-only catalogue with its reviews and averages,
+ * the registration and sign-in endpoints are public, the PWA is served on {@code GET}, and every other request is
+ * denied. Moderation and administration routes require the role and, natively, both the password and the one-time
+ * code factors; a missing code is answered with a problem detail that the PWA recognises, and members are refused
+ * without being asked for a code. Before any rule is applied, the users module brings the session up to date with
+ * the stored account, so that a change of role counts from the next request. The CSRF token is kept in a cookie
+ * readable by the PWA, and renewed on sign-in. A signed-in user submits reviews, and reads and deletes their own
+ * account. Signing out invalidates the session, deletes its cookie and answers without content. A test environment
+ * asks search engines not to index it.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
@@ -65,6 +66,7 @@ class SecurityConfiguration {
 			.permitAll()
 			.requestMatchers(HttpMethod.GET, "/api/session").permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/session/code", "/api/session/code/verification").authenticated()
+			.requestMatchers(HttpMethod.POST, "/api/stadiums/*/reviews").authenticated()
 			.requestMatchers(HttpMethod.GET, "/api/account").authenticated()
 			.requestMatchers(HttpMethod.POST, "/api/account/deletion").authenticated()
 			.requestMatchers("/api/moderation/**").access(moderators.hasRole("MODERATOR"))

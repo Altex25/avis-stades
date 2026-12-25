@@ -1,4 +1,4 @@
-package fr.nomadesduballon.avisstades.users;
+package fr.nomadesduballon.avisstades;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,8 +6,6 @@ import java.time.Duration;
 import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
-
-import fr.nomadesduballon.avisstades.MutableClock;
 
 class RequestRateLimiterTests {
 

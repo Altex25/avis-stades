@@ -251,6 +251,13 @@ Les profils `local` et `recette` chargent des avis fictifs sur cinq stades, chac
 script dès qu'il change : il supprime et recrée seulement les avis fictifs. Ne pas supprimer ce fichier : une base qui l'a
 déjà reçu ne démarrerait plus. Choix et limites : [ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md).
 
+## Rattrapages planifiés
+
+Deux tâches rattrapent les événements perdus, au démarrage et chaque nuit : suppression des avis dont le compte n'existe
+plus (3 h 30, `app.reviews.cleanup-cron`), puis recalcul des moyennes (4 h, `app.statistics.cron`). L'heure est celle du
+serveur. Choix : [ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md) et
+[ADR 0014](documentation/adr/0014-submitting-a-review.md).
+
 ## Recette
 
 La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recette.alexandrepy.fr/avis-stades/

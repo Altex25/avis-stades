@@ -48,6 +48,14 @@ SELECT ('00000000-0000-4000-9000-' || lpad(d.n::text, 12, '0'))::uuid, s.id,
        ('00000000-0000-4000-8000-00000000000' || d.author)::uuid, d.visited_on, d.published_at, d.status, d.comment, TRUE
 FROM demo_review d JOIN stadium s ON s.slug = d.slug;
 
+UPDATE review r SET transport_mode = given.mode
+FROM (VALUES
+    (1, 'TRAIN'), (2, 'CAR'), (3, 'CAR'), (4, 'CAR'), (5, 'TRAIN'), (7, 'CARPOOL'), (8, 'CAR'), (9, 'TRAIN'), (10, 'CAR'),
+    (12, 'CAR'), (14, 'PUBLIC_TRANSPORT'), (15, 'PUBLIC_TRANSPORT'), (16, 'CAR'), (17, 'PUBLIC_TRANSPORT'), (19, 'TRAIN'),
+    (20, 'TRAIN'), (21, 'CAR'), (22, 'TRAIN'), (23, 'PLANE'), (24, 'TRAIN'), (25, 'CARPOOL'), (26, 'SUPPORTER_COACH')
+) AS given (n, mode)
+WHERE r.id = ('00000000-0000-4000-9000-' || lpad(given.n::text, 12, '0'))::uuid;
+
 INSERT INTO review_rating (review_id, criterion, value)
 SELECT r.id, given.criterion, given.value
 FROM demo_review d

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { StadiumStatistics } from './review-api';
+import { RecentPublication } from './recent-publication';
 import { StadiumFigures } from './stadium-figures';
 
 describe('StadiumFigures', () => {
@@ -181,6 +182,52 @@ describe('StadiumFigures', () => {
 
     expect(document.activeElement).toBe(heading);
     heading.remove();
+  });
+
+  describe('after a publication', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      TestBed.inject(RecentPublication).record('s1');
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('reads the averages again once, silently', async () => {
+      await answer({ reviewCount: 0, rating: null, ratings: [], costs: null });
+      expect(page.querySelector('h2')).toBeNull();
+      vi.advanceTimersByTime(1999);
+      http.expectNone('api/stadiums/s1/statistics');
+      vi.advanceTimersByTime(1);
+      await Promise.resolve();
+      expect(page.querySelector('[role=status]')).toBeNull();
+      const focused = document.activeElement;
+
+      await answer(statistics);
+
+      expect(texts('h2')[0]).toBe('Accessibilité PMR');
+      expect(document.activeElement).toBe(focused);
+      vi.advanceTimersByTime(60_000);
+      http.expectNone('api/stadiums/s1/statistics');
+    });
+
+    it('keeps the first averages when the second reading fails', async () => {
+      await answer(statistics);
+      vi.advanceTimersByTime(2000);
+      await fail();
+
+      expect(texts('h2')[0]).toBe('Accessibilité PMR');
+      expect(page.querySelector('[role=alert]')).toBeNull();
+    });
+  });
+
+  it('reads the averages only once without publication', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    TestBed.inject(RecentPublication).record('another');
+    await answer(statistics);
+    vi.advanceTimersByTime(60_000);
+    vi.useRealTimers();
+
+    http.expectNone('api/stadiums/s1/statistics');
   });
 
   it('ignores the answer of the previous stadium', async () => {

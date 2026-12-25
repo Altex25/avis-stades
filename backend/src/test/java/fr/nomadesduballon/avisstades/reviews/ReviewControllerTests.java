@@ -1,6 +1,8 @@
 package fr.nomadesduballon.avisstades.reviews;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -8,6 +10,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -21,10 +25,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import fr.nomadesduballon.avisstades.TestcontainersConfiguration;
+import fr.nomadesduballon.avisstades.users.AccountPseudos;
 
 /**
  * Public list of the reviews of a stadium, and the figures given to the statistics.
@@ -48,6 +54,9 @@ class ReviewControllerTests {
 
 	@Autowired
 	ReviewFigures figures;
+
+	@MockitoSpyBean
+	AccountPseudos pseudos;
 
 	ReviewSamples samples;
 
@@ -160,14 +169,29 @@ class ReviewControllerTests {
 	}
 
 	@Test
-	void refusesWritesOnReviews() {
-		var csrf = mvc.get().uri("/api/session").exchange().getResponse().getCookie("XSRF-TOKEN");
-		assertThat(csrf).isNotNull();
+	void givesTheTransport() {
+		samples.on(LENS).publishedAt(NOON).transport(TransportMode.SUPPORTER_COACH).from("Lille").save();
+		samples.on(LENS).publishedAt(NOON.minusSeconds(60)).save();
 
-		assertThat(mvc.post()
-			.uri("/api/stadiums/{id}/reviews", samples.stadiumId(LENS))
-			.cookie(csrf)
-			.header("X-XSRF-TOKEN", csrf.getValue())).hasStatus(HttpStatus.FORBIDDEN);
+		MvcTestResult result = reviews(LENS, 0);
+
+		assertThat(this.<List<String>>read(result, "$.reviews[*].transport")).containsExactly("SUPPORTER_COACH", null);
+		assertThat(result).bodyText().doesNotContain("Lille");
+	}
+
+	@Test
+	void readsAPageFromASingleInstant() {
+		UUID review = samples.on(LENS).rated(Criterion.ACCESS, 3).save();
+		doAnswer(call -> {
+			CompletableFuture
+				.runAsync(() -> jdbc.sql("DELETE FROM review WHERE id = :id").param("id", review).update())
+				.get(5, TimeUnit.SECONDS);
+			return call.callRealMethod();
+		}).when(pseudos).of(any());
+
+		assertThat(reviews(LENS, 0)).hasStatusOk()
+			.bodyJson()
+			.isLenientlyEqualTo("{\"reviews\":[{\"id\":\"%s\",\"rating\":3.0}]}".formatted(review));
 	}
 
 	@Test

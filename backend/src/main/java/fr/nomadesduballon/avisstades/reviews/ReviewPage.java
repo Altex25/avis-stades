@@ -24,11 +24,12 @@ record ReviewPage(List<Review> reviews, boolean hasMore) {
 	 * @param rating average of the rated criteria, to one decimal, or null when none is rated
 	 * @param ratings rated criteria, in display order
 	 * @param totalCost sum of the expense items in euros, or null when none is filled in
+	 * @param transport main means of transport, or null when it is not given
 	 * @param comment plain text, or null
 	 * @param demo whether the review is fictitious
 	 */
 	record Review(UUID id, String author, LocalDate visitedOn, Instant publishedAt, BigDecimal rating,
-			List<Rating> ratings, BigDecimal totalCost, String comment, boolean demo) {
+			List<Rating> ratings, BigDecimal totalCost, TransportMode transport, String comment, boolean demo) {
 	}
 
 	/**

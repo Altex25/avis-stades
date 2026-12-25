@@ -34,4 +34,19 @@ describe('ReviewApi', () => {
 
     expect(hasMore).toBe(true);
   });
+
+  it.each([
+    [201, true],
+    [200, false],
+  ])('tells whether a review sent is new (%i)', (status, created) => {
+    const review = { id: 'r1', visitedOn: '2026-11-09', ratings: {}, costs: { TICKET: 0 } };
+    let outcome: { created: boolean } | undefined;
+    api.publish('s1', review).subscribe((answer) => (outcome = answer));
+
+    const request = http.expectOne({ method: 'POST', url: 'api/stadiums/s1/reviews' });
+    expect(request.request.body).toEqual(review);
+    request.flush({ id: 'r1' }, { status, statusText: 'OK' });
+
+    expect(outcome).toEqual({ created });
+  });
 });

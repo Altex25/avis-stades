@@ -1,4 +1,4 @@
-import { CostType, Criterion } from './review-api';
+import { CostType, Criterion, TransportMode } from './review-api';
 
 const CRITERIA: Record<Criterion, string> = {
   ATMOSPHERE: 'Ambiance',
@@ -16,6 +16,22 @@ const COSTS: Record<CostType, string> = {
   FOOD: 'Restauration',
   OTHER: 'Autres',
 };
+
+const TRANSPORTS: Record<TransportMode, string> = {
+  CAR: 'Voiture',
+  CARPOOL: 'Covoiturage',
+  TRAIN: 'Train',
+  SUPPORTER_COACH: 'Car de supporters',
+  PLANE: 'Avion',
+  PUBLIC_TRANSPORT: 'Transports en commun',
+  WALK_OR_BIKE: 'À pied ou à vélo',
+  OTHER: 'Autre',
+};
+
+/** Values in display order. */
+export const CRITERION_ORDER = Object.keys(CRITERIA) as Criterion[];
+export const COST_ORDER = Object.keys(COSTS) as CostType[];
+export const TRANSPORT_ORDER = Object.keys(TRANSPORTS) as TransportMode[];
 
 const AVERAGE = new Intl.NumberFormat('fr-FR', {
   minimumFractionDigits: 1,
@@ -36,6 +52,10 @@ export function criterionLabel(criterion: Criterion): string {
 
 export function costLabel(type: CostType): string {
   return COSTS[type];
+}
+
+export function transportLabel(mode: TransportMode): string {
+  return TRANSPORTS[mode];
 }
 
 /** Average written in full, always with one decimal: « 4,0 sur 5 ». */

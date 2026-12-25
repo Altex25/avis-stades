@@ -1,9 +1,11 @@
 package fr.nomadesduballon.avisstades.users;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
+import java.io.UnsupportedEncodingException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,9 +17,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +33,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -42,6 +47,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import fr.nomadesduballon.avisstades.MutableClock;
 import fr.nomadesduballon.avisstades.TestcontainersConfiguration;
+import fr.nomadesduballon.avisstades.reviews.ReviewSamples;
 import fr.nomadesduballon.avisstades.users.SignedInTestSupport.SignedIn;
 
 @Import({ TestcontainersConfiguration.class, AccountRegistrationTests.Clocks.class })
@@ -83,6 +89,9 @@ class AccountDeletionTests {
 	MutableClock clock;
 
 	@Autowired
+	JdbcClient jdbc;
+
+	@Autowired
 	ApplicationEvents events;
 
 	@MockitoBean
@@ -96,6 +105,7 @@ class AccountDeletionTests {
 
 	@AfterEach
 	void deleteAccounts() {
+		new ReviewSamples(jdbc).clear();
 		roleChanges.deleteAll();
 		reservations.deleteAll();
 		accounts.deleteAll();
@@ -121,6 +131,50 @@ class AccountDeletionTests {
 		assertThat(support().post(DELETION, password(SignedInTestSupport.PASSWORD), new MockHttpSession(),
 				support().csrfCookie()))
 			.hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
+	void erasesTheReviewsOfTheAccount() {
+		SignedIn marc = member();
+		UUID stadium = new ReviewSamples(jdbc).stadiumId("stade-bollaert-delelis");
+		assertThat(review(marc, stadium)).hasStatus(HttpStatus.CREATED);
+		await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(reviewCount(stadium)).isEqualTo(1));
+
+		assertThat(support().post(DELETION, password(SignedInTestSupport.PASSWORD), marc.session(), marc.csrf()))
+			.hasStatus(HttpStatus.NO_CONTENT);
+
+		await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> assertThat(reviewCount(stadium)).isZero());
+		assertThat(mvc.get().uri("/api/stadiums/{id}/reviews", stadium)).bodyJson()
+			.isEqualTo("{\"reviews\":[],\"hasMore\":false}");
+	}
+
+	@Test
+	@DisplayName("Given an account no longer verified, when it sends a review, then nothing is saved")
+	void refusesAReviewFromAnUnverifiedAccount() {
+		SignedIn marc = member();
+		UUID stadium = new ReviewSamples(jdbc).stadiumId("stade-bollaert-delelis");
+		jdbc.sql("UPDATE user_account SET status = 'UNVERIFIED', verified_at = NULL WHERE pseudo = :pseudo")
+			.param("pseudo", pseudo)
+			.update();
+
+		assertThat(review(marc, stadium)).hasStatus(HttpStatus.FORBIDDEN);
+
+		assertThat(jdbc.sql("SELECT count(*) FROM review").query(Integer.class).single()).isZero();
+	}
+
+	private MvcTestResult review(SignedIn author, UUID stadium) {
+		return support().post("/api/stadiums/" + stadium + "/reviews", """
+				{"id":"%s","visitedOn":"2026-11-09","costs":{"TICKET":30},
+				 "ratings":{"ATMOSPHERE":5,"CATERING":4,"ACCESS":4,"COMFORT":4,"VALUE_FOR_MONEY":4}}"""
+			.formatted(UUID.randomUUID()), author.session(), author.csrf());
+	}
+
+	private int reviewCount(UUID stadium) throws UnsupportedEncodingException {
+		return JsonPath.read(mvc.get()
+			.uri("/api/stadiums/{id}/statistics", stadium)
+			.exchange()
+			.getResponse()
+			.getContentAsString(), "$.reviewCount");
 	}
 
 	@Test

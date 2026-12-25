@@ -44,7 +44,7 @@ describe('Login', () => {
     };
     const feedback = () =>
       page.querySelector<HTMLElement>('section[aria-labelledby=feedback-title]');
-    return { page, type, send, settle, feedback };
+    return { fixture, page, type, send, settle, feedback };
   }
 
   it('follows the sign-in mockup with autocomplete hints', async () => {
@@ -74,6 +74,18 @@ describe('Login', () => {
     await settle();
 
     expect(router.url).toBe('/');
+  });
+
+  it('returns to the page that asked to sign in', async () => {
+    const { fixture, send, settle } = await render();
+    fixture.componentRef.setInput('retour', '/stades/san-siro/avis');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    await send();
+    http.expectOne({ method: 'POST', url: 'api/session' }).flush({ pseudo: 'Julien' });
+    await settle();
+
+    expect(navigate).toHaveBeenCalledWith('/stades/san-siro/avis', { replaceUrl: true });
   });
 
   it('shows the generic message and focuses it on invalid credentials', async () => {

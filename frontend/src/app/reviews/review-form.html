@@ -1,0 +1,144 @@
+<div class="mx-auto max-w-5xl pt-6 md:pt-10">
+  @if (lookup().stadium; as stadium) {
+    <div class="flex items-start justify-between gap-4">
+      <p class="font-medium wrap-anywhere">{{ stadium.name }}</p>
+      <button type="button" (click)="quit(stadium.slug)" class="btn-secondary shrink-0">
+        Quitter
+      </button>
+    </div>
+    <div class="mt-4 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)_280px] lg:items-start lg:gap-10">
+      <div>
+        <p class="flex justify-between gap-4 text-sm lg:hidden">
+          <span class="font-semibold">Étape {{ position() }} sur 5 · {{ description().name }}</span>
+          @if (next(); as following) {
+            <span class="text-slate-600">Suivante : {{ following.name }}</span>
+          }
+        </p>
+        <div aria-hidden="true" class="mt-2 h-1.5 rounded-full bg-slate-200 lg:hidden">
+          <div class="h-full rounded-full bg-slate-900" [style.width.%]="position() * 20"></div>
+        </div>
+        <ol aria-label="Étapes" class="hidden space-y-1 text-sm lg:block">
+          @for (other of steps; track other.id; let index = $index) {
+            <li
+              [attr.aria-current]="other.id === step() ? 'step' : null"
+              class="flex items-center gap-2.5 rounded-md px-2.5 py-2 aria-[current=step]:bg-slate-100 aria-[current=step]:font-semibold"
+            >
+              <span
+                aria-hidden="true"
+                class="flex size-6 shrink-0 items-center justify-center rounded-full border border-current text-xs"
+                >{{ index + 1 < position() ? '✓' : index + 1 }}</span
+              >
+              {{ other.name }}
+              @if (index + 1 < position()) {
+                <span class="sr-only">(terminée)</span>
+              }
+            </li>
+          }
+        </ol>
+      </div>
+      <div>
+        <h1 id="step-title" #heading tabindex="-1" class="text-2xl font-bold md:text-3xl">
+          {{ description().heading }}
+        </h1>
+        @if (refusal(); as reason) {
+          <section
+            #refused
+            data-refusal
+            tabindex="-1"
+            aria-labelledby="refusal-text"
+            class="error-summary mt-6"
+          >
+            <p id="refusal-text" class="font-medium text-red-800">{{ refusalText(reason) }}</p>
+            @if (reason === 'signed-out') {
+              <p class="mt-2">
+                <a href="connexion" target="_blank">Se connecter (nouvel onglet)</a>
+              </p>
+            }
+          </section>
+        }
+        @if (errors().length > 0) {
+          <app-error-summary [errors]="errors()" />
+        }
+        <form class="mt-6" novalidate (submit)="proceed($event)">
+          @switch (step()) {
+            @case ('visite') {
+              <app-visit-step [fields]="fields" [attempted]="attempted().has('visite')" />
+            }
+            @case ('couts') {
+              <app-costs-step [fields]="fields" [attempted]="attempted().has('couts')" />
+            }
+            @case ('notes') {
+              <app-ratings-step [fields]="fields" [attempted]="attempted().has('notes')" />
+            }
+            @case ('commentaire') {
+              <app-comment-step [fields]="fields" [attempted]="attempted().has('commentaire')" />
+            }
+            @case ('relecture') {
+              <app-summary-step [draft]="draft()" [pseudo]="pseudo()" (edit)="edit($event)" />
+            }
+          }
+          <div class="mt-6 flex gap-2">
+            @if (step() !== 'visite') {
+              <button type="button" (click)="goBack()" class="btn-secondary px-4 text-base">
+                Retour
+              </button>
+            }
+            <button
+              type="submit"
+              [attr.aria-disabled]="fields().submitting() ? 'true' : null"
+              class="btn-primary grow lg:grow-0"
+            >
+              @if (step() !== 'relecture') {
+                Continuer
+              } @else if (refusal()) {
+                Réessayer
+              } @else {
+                Publier mon avis
+              }
+            </button>
+          </div>
+          <p role="status" class="mt-2 text-sm text-slate-700">
+            @if (fields().submitting()) {
+              Publication en cours…
+            }
+          </p>
+        </form>
+      </div>
+      @if (step() !== 'relecture') {
+        <aside
+          aria-labelledby="preview-title"
+          class="hidden rounded-lg border border-slate-200 p-4 text-sm lg:block"
+        >
+          <h2 id="preview-title" class="font-semibold">Aperçu de votre avis</h2>
+          <p class="mt-2 text-slate-700">
+            {{ stadium.name }}
+            @if (visitDay(); as day) {
+              <br />{{ day }}
+            }
+          </p>
+          <dl class="mt-3 space-y-1 border-t border-slate-200 pt-3">
+            <div class="flex justify-between gap-4">
+              <dt class="text-slate-700">Coût total</dt>
+              <dd class="font-semibold">{{ previewCost() }}</dd>
+            </div>
+            <div class="flex justify-between gap-4">
+              <dt class="text-slate-700">Note globale</dt>
+              <dd class="font-semibold">{{ previewRating() }}</dd>
+            </div>
+          </dl>
+        </aside>
+      }
+    </div>
+  } @else {
+    <p>
+      <a routerLink="/" class="btn-secondary"><span aria-hidden="true">← </span>Tous les stades</a>
+    </p>
+    <h1 class="mt-4 text-2xl font-bold md:text-3xl">{{ stadiumHeading(lookup()) }}</h1>
+    @if (lookup().error; as message) {
+      <p role="alert" class="mt-3 text-red-800">{{ message }}</p>
+    } @else {
+      <p class="mt-3 text-slate-700">Ce stade n'est pas référencé.</p>
+    }
+  }
+  <app-leave-dialog />
+</div>

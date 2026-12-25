@@ -5,12 +5,14 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { generalErrorMessage } from './api-errors';
+import { returnPath } from './return-path';
 import { Session, SignInOutcome } from './session';
 
 type FieldName = 'email' | 'password';
@@ -28,7 +30,8 @@ export function retryDelayLabel(seconds: number): string {
 
 /**
  * Sign-in page. A refusal is reported in a summary that receives the focus, with the same message whichever
- * credential is wrong; the unverified state is only told by the server once the password is right.
+ * credential is wrong; the unverified state is only told by the server once the password is right. Once signed in,
+ * the user goes back to the page that asked for it, or home.
  */
 @Component({
   selector: 'app-login',
@@ -36,6 +39,9 @@ export function retryDelayLabel(seconds: number): string {
   templateUrl: './login.html',
 })
 export class Login {
+  /** Page that asked to sign in, from the address: not to be trusted. */
+  readonly retour = input<string>();
+
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -91,7 +97,7 @@ export class Login {
         const { email, password } = this.model();
         const outcome = await this.session.signIn(email, password);
         if (outcome.kind === 'signed-in') {
-          await this.router.navigateByUrl('/');
+          await this.router.navigateByUrl(returnPath(this.retour()), { replaceUrl: true });
         } else {
           this.outcome.set(outcome);
         }

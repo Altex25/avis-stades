@@ -117,6 +117,14 @@ test.describe('single deployable', () => {
     expect(results.violations).toEqual([]);
   });
 
+  test('sends a visitor to sign in before writing a review', async ({ page }) => {
+    await page.goto('stades/san-siro');
+    await page.getByRole('link', { name: 'Donner mon avis' }).click();
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Se connecter');
+    expect(new URL(page.url()).searchParams.get('retour')).toBe('/stades/san-siro/avis');
+  });
+
   test('keeps a long comment within a narrow screen', { tag: '@demo' }, async ({ page }) => {
     await page.route('**/api/stadiums/*/reviews?page=0', (route) =>
       route.fulfill({
@@ -341,6 +349,182 @@ test.describe('single deployable', () => {
       await expect(refusal).toHaveText(/karim_admin est le dernier administrateur\./);
       await expect(refusal).toBeFocused();
       expect((await axe(page)).violations).toEqual([]);
+    });
+  });
+
+  test.describe('review submission with the session and the submission simulated', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    const axe = (page: import('@playwright/test').Page) =>
+      new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+    const heading = (page: import('@playwright/test').Page) =>
+      page.getByRole('heading', { level: 1 });
+
+    test.beforeEach(async ({ page }) => {
+      await page.route('**/api/session', (route) =>
+        route.fulfill({ json: { pseudo: 'Marc62', role: 'MEMBER', secondFactor: false } }),
+      );
+    });
+
+    async function expectAccessible(page: import('@playwright/test').Page) {
+      expect((await axe(page)).violations).toEqual([]);
+      const width = page.viewportSize()!.width;
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+
+    test('submits a review with the keyboard only', async ({ page }) => {
+      let sent: Record<string, unknown> = {};
+      await page.route('**/api/stadiums/*/reviews', (route) => {
+        if (route.request().method() !== 'POST') {
+          return route.continue();
+        }
+        sent = route.request().postDataJSON();
+        return route.fulfill({ status: 201, json: {} });
+      });
+      const go = () => page.getByRole('button', { name: 'Continuer' }).press('Enter');
+
+      await page.goto('conditions-utilisation');
+      await page.goto('stades/san-siro/avis');
+      await expect(heading(page)).toHaveText('Quand y êtes-vous allé ?');
+      await page.getByLabel('Date de la visite').fill('2026-11-09');
+      await page.getByLabel(/Mode de transport/).selectOption({ label: 'Train' });
+      await page.getByLabel(/Ville de départ/).pressSequentially('Lille');
+      await expectAccessible(page);
+      await page.keyboard.press('Enter');
+
+      await expect(heading(page)).toHaveText('Combien avez-vous dépensé ?');
+      await expect(heading(page)).toBeFocused();
+      await expect(page).toHaveTitle('Étape 2 sur 5 : Coûts · Donner mon avis · Avis Stades');
+      await go();
+      const errors = page.getByRole('region', { name: 'Le formulaire contient des erreurs' });
+      await expect(errors).toBeFocused();
+      await expectAccessible(page);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByLabel('Transport', { exact: true })).toBeFocused();
+      await page.keyboard.type('60,50');
+      await expect(page.getByText(/Total :\s*60,50/)).toBeVisible();
+      await page.keyboard.press('Enter');
+
+      await expect(heading(page)).toBeFocused();
+      await expect(heading(page)).toHaveText("Comment s'est passée votre visite ?");
+      for (const criterion of [
+        'Ambiance',
+        'Restauration',
+        'Accès',
+        'Confort',
+        'Rapport qualité-prix',
+        'Accessibilité PMR',
+      ]) {
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Space');
+        const last = criterion === 'Accessibilité PMR' ? 5 : 3;
+        for (let step = 0; step < last; step++) {
+          await page.keyboard.press('ArrowRight');
+        }
+        await expect(
+          page
+            .getByRole('group', { name: criterion })
+            .getByRole('radio', { name: last === 5 ? 'Je ne sais pas' : '4', exact: true }),
+        ).toBeChecked();
+      }
+      await expectAccessible(page);
+      await go();
+
+      await expect(heading(page)).toHaveText('Racontez votre visite');
+      await page.getByLabel(/Commentaire/).fill('<script>alert(1)</script>');
+      await expectAccessible(page);
+      await go();
+
+      await expect(heading(page)).toHaveText('Relisez votre avis');
+      await expect(page.getByText('Lille (non affichée)')).toBeVisible();
+      await expect(page.getByText('<script>alert(1)</script>')).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole('button', { name: 'Publier mon avis' }).press('Enter');
+
+      await expect(heading(page)).toHaveText('San Siro');
+      const notice = page.getByText('Votre avis est publié.');
+      await expect(notice).toBeFocused();
+      expect(sent).toMatchObject({
+        visitedOn: '2026-11-09',
+        ratings: { ATMOSPHERE: 4, CATERING: 4, ACCESS: 4, COMFORT: 4, VALUE_FOR_MONEY: 4 },
+        costs: { TRANSPORT: 60.5 },
+        transport: 'TRAIN',
+        departureCity: 'Lille',
+      });
+      expect(sent['ratings']).not.toHaveProperty('REDUCED_MOBILITY');
+
+      await page.goBack();
+      await expect(heading(page)).toHaveText("Conditions d'utilisation");
+    });
+
+    test('asks before leaving a review', async ({ page }) => {
+      await page.goto('stades/san-siro');
+      await page.getByRole('link', { name: 'Donner mon avis' }).click();
+      const date = page.getByLabel('Date de la visite');
+      await date.fill('2026-11-09');
+      const question = page.getByRole('dialog', { name: 'Quitter sans publier ?' });
+      const stay = page.getByRole('button', { name: 'Continuer mon avis' });
+
+      await page.getByRole('button', { name: 'Quitter', exact: true }).press('Enter');
+      await expect(question).toBeVisible();
+      await expect(stay).toBeFocused();
+      await expectAccessible(page);
+      await page.keyboard.press('Escape');
+      await expect(question).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Quitter', exact: true })).toBeFocused();
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await page.evaluate(() => history.back());
+        await expect(question).toBeVisible();
+        await stay.press('Enter');
+        await expect(question).toBeHidden();
+        await expect(page).toHaveURL(/san-siro\/avis$/);
+        await expect(date).toHaveValue('2026-11-09');
+      }
+
+      await page.getByRole('button', { name: 'Continuer' }).press('Enter');
+      await expect(heading(page)).toHaveText('Combien avez-vous dépensé ?');
+      await page.goBack();
+      await expect(heading(page)).toHaveText('Quand y êtes-vous allé ?');
+      await expect(date).toHaveValue('2026-11-09');
+
+      await page.getByRole('button', { name: 'Quitter', exact: true }).press('Enter');
+      await page.getByRole('button', { name: 'Quitter sans publier' }).press('Enter');
+      await expect(heading(page)).toHaveText('San Siro');
+    });
+
+    test('keeps the ratings within a narrow screen', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto('stades/san-siro/avis');
+      await page.getByLabel('Date de la visite').fill('2026-11-09');
+      await page.getByRole('button', { name: 'Continuer' }).click();
+      await page.getByLabel('Billet').fill('0');
+      await expectAccessible(page);
+      await page.getByRole('button', { name: 'Continuer' }).click();
+      await expect(heading(page)).toHaveText("Comment s'est passée votre visite ?");
+      await expectAccessible(page);
+    });
+
+    test('keeps the ratings readable in forced colors', async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+      await page.goto('stades/san-siro/avis');
+      await page.getByLabel('Date de la visite').fill('2026-11-09');
+      await page.getByRole('button', { name: 'Continuer' }).click();
+      await page.getByLabel('Billet').fill('0');
+      await page.getByRole('button', { name: 'Continuer' }).click();
+      const choice = (rating: number) => page.locator(`#rating-ACCESS-${rating} + span`);
+      await page.locator('#rating-ACCESS-3').press('Space');
+      const pageText = await heading(page).evaluate((h1) => getComputedStyle(h1).color);
+      const background = (rating: number) =>
+        choice(rating).evaluate((box) => getComputedStyle(box).backgroundColor);
+
+      await expect(choice(4)).toHaveCSS('color', pageText);
+      expect(await background(3)).not.toBe(await background(4));
     });
   });
 

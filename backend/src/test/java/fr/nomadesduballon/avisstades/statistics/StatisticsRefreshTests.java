@@ -27,6 +27,7 @@ import org.springframework.modulith.test.Scenario;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import fr.nomadesduballon.avisstades.TestcontainersConfiguration;
+import fr.nomadesduballon.avisstades.reviews.ReviewDeleted;
 import fr.nomadesduballon.avisstades.reviews.ReviewFigures;
 import fr.nomadesduballon.avisstades.reviews.ReviewHidden;
 import fr.nomadesduballon.avisstades.reviews.ReviewPublished;
@@ -83,6 +84,18 @@ class StatisticsRefreshTests {
 
 		scenario.publish(new ReviewHidden(review, stadium))
 			.andWaitForStateChange(this::reviewCount, count -> count == 0);
+	}
+
+	@Test
+	void refreshesOnADeletedReview(Scenario scenario) {
+		UUID review = samples.on(LENS).rated(ACCESS, 4).save();
+		samples.on(LENS).rated(ACCESS, 2).save();
+		statistics.recompute(stadium);
+		assertThat(reviewCount()).isEqualTo(2);
+		jdbc.sql("DELETE FROM review WHERE id = :id").param("id", review).update();
+
+		scenario.publish(new ReviewDeleted(review, stadium))
+			.andWaitForStateChange(this::reviewCount, count -> count == 1);
 	}
 
 	@Test

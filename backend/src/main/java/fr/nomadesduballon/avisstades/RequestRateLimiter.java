@@ -1,4 +1,4 @@
-package fr.nomadesduballon.avisstades.users;
+package fr.nomadesduballon.avisstades;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -9,10 +9,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * In-memory sliding-window limiter keyed by client or recipient. It suits a single application instance and starts
- * empty after each restart (ADR 0007).
+ * In-memory sliding-window limiter keyed by client, recipient or account, for every module. It suits a single
+ * application instance and starts empty after each restart (ADR 0007).
  */
-class RequestRateLimiter {
+public class RequestRateLimiter {
 
 	private final Clock clock;
 
@@ -22,7 +22,7 @@ class RequestRateLimiter {
 
 	private final Map<String, Deque<Instant>> attemptsByKey = new HashMap<>();
 
-	RequestRateLimiter(Clock clock, Duration window, int maximumPerKey) {
+	public RequestRateLimiter(Clock clock, Duration window, int maximumPerKey) {
 		this.clock = clock;
 		this.window = window;
 		this.maximumPerKey = maximumPerKey;
@@ -32,7 +32,7 @@ class RequestRateLimiter {
 	 * Records an attempt for the given key and tells whether it stays within the limit; a refused attempt is
 	 * neither counted nor stored.
 	 */
-	synchronized boolean tryAcquire(String key) {
+	public synchronized boolean tryAcquire(String key) {
 		Instant now = clock.instant();
 		Instant start = now.minus(window);
 		attemptsByKey.values().removeIf(attempts -> {

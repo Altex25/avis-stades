@@ -17,6 +17,8 @@ import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import fr.nomadesduballon.avisstades.users.AccountPseudos;
 
@@ -49,11 +51,12 @@ class PublishedReviews implements ReviewFigures {
 
 	/**
 	 * Reads a page of reviews, from the last published; reviews published at the same instant keep a stable order.
+	 * Reviews and their figures come from the same instant, even if a review is erased meanwhile.
 	 */
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	ReviewPage page(UUID stadiumId, int page) {
 		List<Row> rows = jdbc.sql("""
-				SELECT id, author_id, visited_on, published_at, comment, demo
-				FROM review
+				SELECT * FROM review
 				WHERE stadium_id = :stadium AND status = 'PUBLISHED'
 				ORDER BY published_at DESC, id DESC
 				LIMIT :limit OFFSET :offset
@@ -63,16 +66,27 @@ class PublishedReviews implements ReviewFigures {
 			.param("offset", (long) page * PAGE_SIZE)
 			.query(PublishedReviews::row)
 			.list();
-		List<Row> shown = rows.subList(0, Math.min(rows.size(), PAGE_SIZE));
-		if (shown.isEmpty()) {
-			return new ReviewPage(List.of(), false);
+		return new ReviewPage(complete(rows.subList(0, Math.min(rows.size(), PAGE_SIZE))), rows.size() > PAGE_SIZE);
+	}
+
+	/**
+	 * Reads one review as the list shows it, whatever its status, within the transaction of the caller.
+	 */
+	ReviewPage.Review find(UUID reviewId) {
+		return complete(jdbc.sql("SELECT * FROM review WHERE id = :id")
+			.param("id", reviewId)
+			.query(PublishedReviews::row)
+			.list()).getFirst();
+	}
+
+	private List<ReviewPage.Review> complete(List<Row> rows) {
+		if (rows.isEmpty()) {
+			return List.of();
 		}
+		Map<UUID, String> authors = pseudos.of(rows.stream().map(Row::author).distinct().toList());
 		Map<UUID, Figures> figures = figures(
-				jdbc.sql(FIGURES + "WHERE r.id IN (:ids)").param("ids", shown.stream().map(Row::id).toList()));
-		Map<UUID, String> authors = pseudos.of(shown.stream().map(Row::author).distinct().toList());
-		return new ReviewPage(
-				shown.stream().map(row -> review(row, figures.get(row.id()), authors.get(row.author()))).toList(),
-				rows.size() > PAGE_SIZE);
+				jdbc.sql(FIGURES + "WHERE r.id IN (:ids)").param("ids", rows.stream().map(Row::id).toList()));
+		return rows.stream().map(row -> review(row, figures.get(row.id()), authors.get(row.author()))).toList();
 	}
 
 	@Override
@@ -112,17 +126,20 @@ class PublishedReviews implements ReviewFigures {
 					.stream()
 					.map(rated -> new ReviewPage.Rating(rated.getKey(), rated.getValue()))
 					.toList(),
-				figures.totalCost(), row.comment(), row.demo());
+				figures.totalCost(), row.transport(), row.comment(), row.demo());
 	}
 
 	private static Row row(ResultSet line, int index) throws SQLException {
+		String transport = line.getString("transport_mode");
 		return new Row(line.getObject("id", UUID.class), line.getObject("author_id", UUID.class),
 				line.getObject("visited_on", LocalDate.class),
-				line.getObject("published_at", OffsetDateTime.class).toInstant(), line.getString("comment"),
+				line.getObject("published_at", OffsetDateTime.class).toInstant(),
+				transport == null ? null : TransportMode.valueOf(transport), line.getString("comment"),
 				line.getBoolean("demo"));
 	}
 
-	private record Row(UUID id, UUID author, LocalDate visitedOn, Instant publishedAt, String comment, boolean demo) {
+	private record Row(UUID id, UUID author, LocalDate visitedOn, Instant publishedAt, TransportMode transport,
+			String comment, boolean demo) {
 	}
 
 }
