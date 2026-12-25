@@ -257,9 +257,13 @@ Trois tâches rattrapent les événements perdus, au démarrage et chaque nuit, 
 
 - 3 h 30, `app.reviews.cleanup-cron` : suppression des avis dont le compte n'existe plus
   ([ADR 0014](documentation/adr/0014-submitting-a-review.md)) ;
-- 3 h 45, `app.moderation.cleanup-cron` : signalements d'un compte supprimé détachés de lui, signalements d'un avis effacé
-  supprimés ([ADR 0015](documentation/adr/0015-reporting-a-review.md)) ;
+- 3 h 45, `app.moderation.cleanup-cron` : signalements et décisions d'un compte supprimé détachés de lui, signalements et
+  motivations d'un avis effacé supprimés ([ADR 0015](documentation/adr/0015-reporting-a-review.md),
+  [ADR 0016](documentation/adr/0016-handling-reports.md)) ;
 - 4 h, `app.statistics.cron` : recalcul des moyennes ([ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md)).
+
+Chaque matin à 8 h, heure de Paris (`app.moderation.alert-cron`), les modérateurs et administrateurs reçoivent un e-mail si des
+avis signalés attendent une décision. Rien ne part si l'application est arrêtée à cette heure.
 
 ## Recette
 

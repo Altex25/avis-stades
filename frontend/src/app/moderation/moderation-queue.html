@@ -1,0 +1,61 @@
+<app-moderation-nav current="queue" [waiting]="total()" />
+@if (list.items(); as reviews) {
+  @if (reviews.length === 0) {
+    <p
+      id="queue-empty"
+      tabindex="-1"
+      class="mt-6 text-slate-700 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700"
+    >
+      Aucun avis à traiter.
+    </p>
+  } @else {
+    <ul role="list" data-queue>
+      @for (review of reviews; track review.id) {
+        <li
+          class="grid gap-x-6 gap-y-1 border-b border-slate-200 py-4 md:grid-cols-[1fr_auto] md:items-center"
+        >
+          <div class="min-w-0">
+            <h2 [id]="'reported-' + review.id" tabindex="-1" class="font-semibold wrap-anywhere">
+              {{ review.stadium }}
+            </h2>
+            <p class="wrap-anywhere text-slate-700">{{ review.excerpt ?? 'Sans commentaire' }}</p>
+            <p class="mt-1 text-sm font-medium">{{ reasonsText(review.reasons) }}</p>
+            <p class="text-sm text-slate-600">Signalé {{ sinceText(review.firstReportedAt) }}</p>
+          </div>
+          <p class="mt-2 md:mt-0">
+            <a [routerLink]="['/moderation', 'avis', review.id]" class="btn-secondary"
+              >Examiner<span class="sr-only"> l'avis sur {{ review.stadium }}</span></a
+            >
+          </p>
+        </li>
+      }
+    </ul>
+  }
+  @if (list.failed()) {
+    <p id="queue-more-error" role="alert" class="mt-6 text-sm text-red-800">
+      La suite n'a pas pu être chargée.
+    </p>
+  }
+  @if (list.hasMore()) {
+    <button
+      type="button"
+      (click)="list.next()"
+      [attr.aria-disabled]="list.loading() ? 'true' : null"
+      [attr.aria-describedby]="list.failed() ? 'queue-more-error' : null"
+      class="btn-secondary mt-6"
+    >
+      {{ list.retryable() ? 'Réessayer' : "Voir plus d'avis" }}
+    </button>
+  }
+} @else {
+  <app-load-status
+    class="mt-6 block"
+    name="queue"
+    loadingText="Chargement de la liste…"
+    errorText="La liste n'a pas pu être chargée."
+    [loading]="list.loading()"
+    [failed]="list.failed()"
+    [retryable]="list.retryable()"
+    (again)="list.next()"
+  />
+}

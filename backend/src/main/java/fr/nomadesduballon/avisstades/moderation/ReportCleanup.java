@@ -22,9 +22,9 @@ import fr.nomadesduballon.avisstades.users.AccountDeleted;
 import fr.nomadesduballon.avisstades.users.AccountPseudos;
 
 /**
- * Keeps the reports of a deleted account without any link to it, and erases the reports of an erased review: as soon
- * as it is announced, and at startup and each night for what was missed, because an event whose handling failed is
- * not sent again.
+ * Keeps the reports and decisions of a deleted account without any link to it, and erases what is about an erased
+ * review, its reports and the statements of its decisions: as soon as it is announced, and at startup and each night
+ * for what was missed, because an event whose handling failed is not sent again.
  */
 @Component
 class ReportCleanup {
@@ -33,24 +33,27 @@ class ReportCleanup {
 
 	private final Reports reports;
 
+	private final Decisions decisions;
+
 	private final AccountPseudos accounts;
 
 	private final ReviewDirectory reviews;
 
-	ReportCleanup(Reports reports, AccountPseudos accounts, ReviewDirectory reviews) {
+	ReportCleanup(Reports reports, Decisions decisions, AccountPseudos accounts, ReviewDirectory reviews) {
 		this.reports = reports;
+		this.decisions = decisions;
 		this.accounts = accounts;
 		this.reviews = reviews;
 	}
 
 	@ApplicationModuleListener
 	void on(AccountDeleted event) {
-		forgetReporter(event.accountId());
+		forget(event.accountId());
 	}
 
 	@ApplicationModuleListener
 	void on(ReviewDeleted event) {
-		reports.eraseAbout(event.reviewId());
+		eraseAbout(event.reviewId());
 	}
 
 	/**
@@ -66,8 +69,14 @@ class ReportCleanup {
 		catchUp();
 	}
 
-	void forgetReporter(UUID account) {
+	void forget(UUID account) {
 		reports.forgetReporter(account);
+		decisions.forgetModerator(account);
+	}
+
+	private void eraseAbout(UUID review) {
+		reports.eraseAbout(review);
+		decisions.eraseStatementsAbout(review);
 	}
 
 	/**
@@ -75,8 +84,11 @@ class ReportCleanup {
 	 * brand new account, would look like an orphan. A failure is logged, changes nothing and stops nothing else.
 	 */
 	private void catchUp() {
-		handleMissing("reporters", reports::reporters, known -> accounts.of(known).keySet(), this::forgetReporter);
-		handleMissing("reviews", reports::reviews, reviews::existing, reports::eraseAbout);
+		UnaryOperator<Set<UUID>> existingAccounts = known -> accounts.of(known).keySet();
+		handleMissing("reporters", reports::reporters, existingAccounts, reports::forgetReporter);
+		handleMissing("moderators", decisions::moderators, existingAccounts, decisions::forgetModerator);
+		handleMissing("reviews", reports::reviews, reviews::existing, this::eraseAbout);
+		handleMissing("decided reviews", decisions::reviews, reviews::existing, this::eraseAbout);
 	}
 
 	private static void handleMissing(String what, Supplier<List<UUID>> reported,
@@ -90,12 +102,12 @@ class ReportCleanup {
 					action.accept(id);
 				}
 				catch (RuntimeException ex) {
-					LOGGER.error("Reports of {} could not be cleaned up", id, ex);
+					LOGGER.error("What is about {} could not be cleaned up", id, ex);
 				}
 			}
 		}
 		catch (RuntimeException ex) {
-			LOGGER.error("Reports of missing {} could not be searched", what, ex);
+			LOGGER.error("Missing {} could not be searched", what, ex);
 		}
 	}
 

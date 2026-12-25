@@ -7,7 +7,6 @@ import java.util.Locale;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
-import fr.nomadesduballon.avisstades.moderation.ReportReason;
 import fr.nomadesduballon.avisstades.moderation.ReviewReported;
 import fr.nomadesduballon.avisstades.stadiums.StadiumDirectory;
 import fr.nomadesduballon.avisstades.users.AccountContacts;
@@ -52,17 +51,7 @@ class ReportEmails {
 							Les Nomades du Ballon
 							"""
 						.formatted(reporter.pseudo(), REPORT_DATE.format(event.reportedAt()),
-								stadiums.nameOf(event.stadiumId()).orElse("inconnu"), reasonName(event.reason()))));
-	}
-
-	private static String reasonName(ReportReason reason) {
-		return switch (reason) {
-			case FAKE -> "faux avis";
-			case OFFENSIVE -> "propos injurieux";
-			case OFF_TOPIC -> "hors sujet";
-			case PERSONAL_DATA -> "données personnelles";
-			case OTHER -> "autre";
-		};
+								stadiums.nameOf(event.stadiumId()).orElse("inconnu"), ReasonNames.of(event.reason()))));
 	}
 
 }

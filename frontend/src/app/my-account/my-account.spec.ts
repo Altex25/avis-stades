@@ -92,7 +92,7 @@ describe('MyAccountPage', () => {
     ]);
     expect(terms(page, 'Sécurité')).toEqual([['Rôle', 'Membre']]);
     expect(text(page)).toContain(
-      "Votre compte, votre adresse et tout ce que vous avez déposé sont effacés. Vos signalements d'avis sont conservés, sans lien avec vous. Cette action est définitive.",
+      "Votre compte, votre adresse et tout ce que vous avez déposé sont effacés. Vos signalements d'avis et, si vous avez modéré, vos décisions sont conservés, sans lien avec vous. Cette action est définitive.",
     );
   });
 

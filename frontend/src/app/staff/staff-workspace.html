@@ -1,8 +1,4 @@
-<div
-  class="mx-auto pt-6 md:pt-10"
-  [class.max-w-3xl]="space() === 'moderation'"
-  [class.max-w-5xl]="space() === 'administration'"
->
+<div class="mx-auto max-w-5xl pt-6 md:pt-10">
   @if (state() === 'second-factor') {
     <app-second-factor-challenge [space]="space()" (confirmed)="onConfirmed()" />
   } @else {
@@ -27,11 +23,7 @@
       }
       @case ('allowed') {
         @if (state() === 'ready') {
-          @if (description().content; as content) {
-            <p class="mt-3 text-slate-700">{{ content }}</p>
-          } @else {
-            <router-outlet />
-          }
+          <router-outlet />
         } @else if (state() === 'unavailable') {
           <p role="alert" class="mt-3 text-red-800">{{ unavailableMessage }}</p>
         }

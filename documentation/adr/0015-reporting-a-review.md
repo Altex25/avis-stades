@@ -32,16 +32,14 @@ mechanism. US09 brings the queue where moderators decide.
 
 ## Consequences
 
-- Reports are saved but nobody sees them until US09: both are to be opened to members together.
+- Reports are handled since US09 (ADR 0016): both are to be opened to members together.
 - Reporting needs an account, while article 16 speaks of any individual. A contact address in the terms of use will cover the
   others; it is a prerequisite of production (#71).
-- Article 16 (5) also asks to tell the reporter the decision and the possible redress: to be done with US09.
 - Details written by a reporter are kept as they are after the account is deleted. The page asks not to put personal data there,
   and the pages and the e-mail about the deletion of an account say that reports are kept.
 - An acknowledgement that could not be sent stays in the event table with the account and the exact time of the report, even after
   the account is deleted: purging failed publications is up to the monitoring ticket (#22), as in ADR 0011.
 - When half of the ceiling is reached, the page still announces an e-mail that will not come.
-- Moderators are not alerted by e-mail.
 
 ## Alternatives considered
 

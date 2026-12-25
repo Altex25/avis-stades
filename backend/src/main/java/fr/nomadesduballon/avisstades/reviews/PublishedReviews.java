@@ -81,7 +81,17 @@ class PublishedReviews implements ReviewFigures, ReviewDirectory {
 
 	@Override
 	public Optional<PublishedReview> published(UUID reviewId) {
-		return jdbc.sql("SELECT id, stadium_id, author_id FROM review WHERE id = :id AND status = 'PUBLISHED'")
+		return published(reviewId, "");
+	}
+
+	@Override
+	public Optional<PublishedReview> holdPublished(UUID reviewId) {
+		return published(reviewId, "FOR SHARE");
+	}
+
+	private Optional<PublishedReview> published(UUID reviewId, String lock) {
+		return jdbc
+			.sql("SELECT id, stadium_id, author_id FROM review WHERE id = :id AND status = 'PUBLISHED' " + lock)
 			.param("id", reviewId)
 			.query((line, index) -> new PublishedReview(line.getObject("id", UUID.class),
 					line.getObject("stadium_id", UUID.class), line.getObject("author_id", UUID.class)))
@@ -101,10 +111,20 @@ class PublishedReviews implements ReviewFigures, ReviewDirectory {
 	 * Reads one review as the list shows it, whatever its status, within the transaction of the caller.
 	 */
 	ReviewPage.Review find(UUID reviewId) {
-		return complete(jdbc.sql("SELECT * FROM review WHERE id = :id")
-			.param("id", reviewId)
+		return findAll(List.of(reviewId)).getFirst();
+	}
+
+	/**
+	 * Reads reviews as the list shows them, whatever their status; those that no longer exist are absent.
+	 */
+	List<ReviewPage.Review> findAll(Collection<UUID> reviewIds) {
+		if (reviewIds.isEmpty()) {
+			return List.of();
+		}
+		return complete(jdbc.sql("SELECT * FROM review WHERE id IN (:ids)")
+			.param("ids", reviewIds)
 			.query(PublishedReviews::row)
-			.list()).getFirst();
+			.list());
 	}
 
 	private List<ReviewPage.Review> complete(List<Row> rows) {

@@ -10,6 +10,15 @@ import { Session } from './account/session';
 import { ShellNotice } from './shell/shell-notice';
 import { AdminNotice } from './admin/admin-notice';
 
+describe('Routes', () => {
+  it('loads the pages of the team only for their own addresses', () => {
+    expect(routes.filter((route) => route.loadChildren).map((route) => route.path)).toEqual([
+      'moderation',
+      'administration',
+    ]);
+  });
+});
+
 describe('App', () => {
   let http: HttpTestingController;
 

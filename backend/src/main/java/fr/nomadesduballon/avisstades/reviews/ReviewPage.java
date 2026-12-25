@@ -12,7 +12,7 @@ import java.util.UUID;
  * @param reviews reviews of this page
  * @param hasMore whether an older review exists
  */
-record ReviewPage(List<Review> reviews, boolean hasMore) {
+public record ReviewPage(List<Review> reviews, boolean hasMore) {
 
 	/**
 	 * Review as anyone can read it. It never tells who the author is beyond the pseudo.
@@ -28,14 +28,14 @@ record ReviewPage(List<Review> reviews, boolean hasMore) {
 	 * @param comment plain text, or null
 	 * @param demo whether the review is fictitious
 	 */
-	record Review(UUID id, String author, LocalDate visitedOn, Instant publishedAt, BigDecimal rating,
+	public record Review(UUID id, String author, LocalDate visitedOn, Instant publishedAt, BigDecimal rating,
 			List<Rating> ratings, BigDecimal totalCost, TransportMode transport, String comment, boolean demo) {
 	}
 
 	/**
 	 * Value from 1 to 5 given to a criterion.
 	 */
-	record Rating(Criterion criterion, int value) {
+	public record Rating(Criterion criterion, int value) {
 	}
 
 }

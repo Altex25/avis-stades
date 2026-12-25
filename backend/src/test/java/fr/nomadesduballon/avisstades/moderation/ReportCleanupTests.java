@@ -51,6 +51,9 @@ class ReportCleanupTests {
 	ReportCleanup cleanup;
 
 	@Autowired
+	ReportHandling handling;
+
+	@Autowired
 	ConfigurableApplicationContext context;
 
 	@MockitoSpyBean
@@ -82,7 +85,7 @@ class ReportCleanupTests {
 		assertThat(jdbc.sql("SELECT reason || '/' || details || '/' || status FROM report WHERE reporter_id IS NULL")
 			.query(String.class)
 			.list()).containsExactly("OTHER/Copié/PENDING");
-		cleanup.forgetReporter(other);
+		cleanup.forget(other);
 		assertThat(count()).isEqualTo(2);
 	}
 
@@ -114,6 +117,73 @@ class ReportCleanupTests {
 		assertThat(jdbc.sql("SELECT review_id FROM report").query(UUID.class).list())
 			.containsExactlyInAnyOrder(review, hidden);
 		assertThat(reporters()).containsExactly(reporter);
+	}
+
+	@Test
+	void forgetsTheModeratorWhenTheAccountIsDeleted(Scenario scenario) {
+		UUID moderator = samples.account();
+		UUID colleague = samples.account();
+		decide(samples.on(LENS).save(), moderator);
+		decide(samples.on(LENS).save(), colleague);
+
+		scenario.publish(new AccountDeleted(moderator, Instant.now()))
+			.andWaitForStateChange(this::moderators, left -> left.equals(List.of(colleague)));
+
+		assertThat(jdbc.sql("SELECT count(*) FROM moderation_decision WHERE statement = 'Faux'")
+			.query(Integer.class)
+			.single()).isEqualTo(2);
+	}
+
+	@Test
+	void erasesTheStatementsOfAnErasedReview(Scenario scenario) {
+		UUID erased = samples.on(LENS).save();
+		decide(erased, samples.account());
+		decide(samples.on(LENS).save(), samples.account());
+
+		scenario.publish(new ReviewDeleted(erased, samples.stadiumId(LENS)))
+			.andWaitForStateChange(this::statements, left -> left == 1);
+
+		assertThat(jdbc.sql("SELECT review_id FROM moderation_decision WHERE erased AND statement IS NULL")
+			.query(UUID.class)
+			.single()).isEqualTo(erased);
+		assertThat(count()).isEqualTo(1);
+	}
+
+	@Test
+	void catchesUpOnDecisionsWithoutEvents() {
+		UUID review = samples.on(LENS).save();
+		decide(review, samples.account());
+		jdbc.sql("DELETE FROM review").update();
+		jdbc.sql("DELETE FROM user_account WHERE email LIKE '%@sample.invalid'").update();
+		doThrow(new IllegalStateException("Unavailable")).when(accounts).of(any());
+		doThrow(new IllegalStateException("Unavailable")).when(reviews).existing(any());
+
+		start();
+		assertThat(statements()).isEqualTo(1);
+		assertThat(moderators()).hasSize(1);
+
+		org.mockito.Mockito.reset(accounts, reviews);
+		start();
+		assertThat(statements()).isZero();
+		assertThat(moderators()).isEmpty();
+	}
+
+	private void decide(UUID review, UUID moderator) {
+		report(review, samples.account(), null);
+		handling.decide(moderator, review,
+				new DecisionSubmission(DecisionOutcome.HIDDEN, ReportReason.FAKE, "Faux", 1, null));
+	}
+
+	private List<UUID> moderators() {
+		return jdbc.sql("SELECT moderator_id FROM moderation_decision WHERE moderator_id IS NOT NULL")
+			.query(UUID.class)
+			.list();
+	}
+
+	private int statements() {
+		return jdbc.sql("SELECT count(*) FROM moderation_decision WHERE statement IS NOT NULL AND NOT erased")
+			.query(Integer.class)
+			.single();
 	}
 
 	@Test
