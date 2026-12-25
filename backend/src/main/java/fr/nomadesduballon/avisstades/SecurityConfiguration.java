@@ -25,7 +25,7 @@ import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
- * HTTP security of the single deployable: the health probe, the read-only catalogue, the registration and sign-in
+ * HTTP security of the single deployable: the health probe, the read-only catalogue with its reviews and averages, the registration and sign-in
  * endpoints are public, the PWA is served on {@code GET}, and every other request is denied. Moderation and
  * administration routes require the role and, natively, both the password and the one-time code factors; a missing
  * code is answered with a problem detail that the PWA recognises, and members are refused without being asked for
@@ -57,7 +57,9 @@ class SecurityConfiguration {
 		http.authorizeHttpRequests(requests -> requests
 			.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 			.requestMatchers("/actuator/**").denyAll()
-			.requestMatchers(HttpMethod.GET, "/api/stadiums", "/api/stadiums/*", "/api/environment").permitAll()
+			.requestMatchers(HttpMethod.GET, "/api/stadiums", "/api/stadiums/*", "/api/stadiums/*/reviews",
+					"/api/stadiums/*/statistics", "/api/environment")
+			.permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/accounts", "/api/accounts/verifications",
 					"/api/accounts/verification-links", "/api/session")
 			.permitAll()

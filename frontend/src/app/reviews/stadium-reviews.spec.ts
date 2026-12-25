@@ -1,0 +1,190 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Review } from './review-api';
+import { StadiumReviews } from './stadium-reviews';
+
+describe('StadiumReviews', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<StadiumReviews>;
+  let page: HTMLElement;
+
+  const review = (id: string, changes: Partial<Review> = {}): Review => ({
+    id,
+    author: `Auteur ${id}`,
+    visitedOn: '2026-11-09',
+    publishedAt: '2026-11-12T10:00:00Z',
+    rating: 4.3,
+    ratings: [
+      { criterion: 'ATMOSPHERE', value: 5 },
+      { criterion: 'REDUCED_MOBILITY', value: 4 },
+    ],
+    totalCost: 82,
+    comment: 'Belle ambiance.',
+    demo: false,
+    ...changes,
+  });
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(StadiumReviews);
+    fixture.componentRef.setInput('stadiumId', 's1');
+    page = fixture.nativeElement;
+    document.body.append(page);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    page.remove();
+    http.verify();
+  });
+
+  const text = (element: Element | null | undefined) =>
+    element?.textContent?.replace(/\s+/g, ' ').trim();
+  const authors = () => Array.from(page.querySelectorAll('h3')).map(text);
+  const items = () => Array.from(page.querySelectorAll('ul[data-reviews] > li'));
+  const button = () => page.querySelector('button');
+
+  async function answer(reviews: Review[], hasMore = false, number = 0, stadium = 's1') {
+    http.expectOne(`api/stadiums/${stadium}/reviews?page=${number}`).flush({ reviews, hasMore });
+    await fixture.whenStable();
+  }
+
+  async function fail(number = 0) {
+    http
+      .expectOne(`api/stadiums/s1/reviews?page=${number}`)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+  }
+
+  async function click() {
+    button()!.focus();
+    button()!.click();
+    await fixture.whenStable();
+  }
+
+  it('lists the reviews from the newest', async () => {
+    await answer([
+      review('1'),
+      review('2', { author: null, totalCost: 82.5, demo: true }),
+      review('3', { totalCost: null, comment: null }),
+    ]);
+
+    expect(text(page.querySelector('h2'))).toBe('Avis');
+    expect(page.textContent).toContain('Du plus récent au plus ancien');
+    expect(authors()).toEqual(['Auteur 1', 'Compte supprimé', 'Auteur 3']);
+    const [first, second, third] = items().map(text);
+    expect(first).toContain('4,3 sur 5');
+    expect(first).toContain('Visite du 9 novembre 2026, publié le 12 novembre 2026');
+    expect(first).toContain('Déplacement : 82 €');
+    expect(first).toContain('Belle ambiance.');
+    expect(first).not.toContain('Avis de démonstration');
+    expect(second).toContain('Déplacement : 82,50 €');
+    expect(second).toContain('Avis de démonstration');
+    expect(third).not.toContain('Déplacement');
+    expect(items()[2].querySelector('[data-comment]')).toBeNull();
+    expect(button()).toBeNull();
+  });
+
+  it('details the ratings on demand', async () => {
+    await answer([review('1')]);
+
+    const details = page.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(text(details.querySelector('summary'))).toBe('Détail des notes');
+    expect(Array.from(details.querySelectorAll('li')).map(text)).toEqual([
+      'Ambiance : 5 sur 5',
+      'Accessibilité PMR : 4 sur 5',
+    ]);
+  });
+
+  it('shows a comment as plain text', async () => {
+    await answer([review('1', { comment: '<img src=x onerror=alert(1)>' })]);
+
+    expect(text(page.querySelector('[data-comment]'))).toBe('<img src=x onerror=alert(1)>');
+    expect(page.querySelector('img')).toBeNull();
+  });
+
+  it('invites to give the first review', async () => {
+    await answer([]);
+
+    expect(text(page.querySelector('h2'))).toBe('Avis');
+    expect(page.textContent).toContain(
+      "Pas encore d'avis sur ce stade. Vous y êtes allé ? Vous pourrez bientôt donner le premier.",
+    );
+    expect(page.textContent).not.toContain('Du plus récent');
+  });
+
+  it('shows more reviews and moves the focus to the first new one', async () => {
+    await answer([review('1'), review('2')], true);
+    expect(text(button())).toBe("Voir plus d'avis");
+
+    await click();
+    expect(button()!.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(button());
+    await click();
+    await answer([review('3'), review('4')], false, 1);
+
+    expect(authors()).toEqual(['Auteur 1', 'Auteur 2', 'Auteur 3', 'Auteur 4']);
+    expect(text(document.activeElement)).toBe('Auteur 3');
+    expect(button()).toBeNull();
+  });
+
+  it('shows a repeated review only once', async () => {
+    await answer([review('1'), review('2')], true);
+
+    await click();
+    await answer([review('2'), review('3')], true, 1);
+    expect(authors()).toEqual(['Auteur 1', 'Auteur 2', 'Auteur 3']);
+    expect(text(document.activeElement)).toBe('Auteur 3');
+
+    await click();
+    await answer([review('3')], false, 2);
+    expect(authors()).toHaveLength(3);
+    expect(text(document.activeElement)).toBe('Avis');
+  });
+
+  it('keeps the list when the next page fails', async () => {
+    await answer([review('1')], true);
+
+    await click();
+    await fail(1);
+    const alert = page.querySelector('[role=alert]')!;
+    expect(text(alert)).toBe("Les avis suivants n'ont pas pu être chargés.");
+    expect(authors()).toEqual(['Auteur 1']);
+    expect(text(button())).toBe('Réessayer');
+    expect(button()!.getAttribute('aria-describedby')).toBe(alert.id);
+    expect(document.activeElement).toBe(button());
+
+    await click();
+    expect(page.querySelector('[role=alert]')).toBeNull();
+    await answer([review('2')], false, 1);
+    expect(authors()).toEqual(['Auteur 1', 'Auteur 2']);
+  });
+
+  it('announces the loading, reports a failure and tries again', async () => {
+    expect(text(page.querySelector('[role=status]'))).toBe('Chargement des avis…');
+    await fail();
+    expect(text(page.querySelector('[role=alert]'))).toBe("Les avis n'ont pas pu être chargés.");
+    expect(text(button())).toBe('Réessayer');
+
+    await click();
+    await answer([review('1')]);
+
+    expect(text(document.activeElement)).toBe('Avis');
+    expect(authors()).toEqual(['Auteur 1']);
+  });
+
+  it('ignores the answer of the previous stadium', async () => {
+    const previous = http.expectOne('api/stadiums/s1/reviews?page=0');
+    fixture.componentRef.setInput('stadiumId', 's2');
+    await fixture.whenStable();
+
+    expect(previous.cancelled).toBe(true);
+    await answer([review('9')], false, 0, 's2');
+    expect(authors()).toEqual(['Auteur 9']);
+  });
+});

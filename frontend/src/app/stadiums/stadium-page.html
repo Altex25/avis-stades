@@ -1,26 +1,14 @@
-<div class="mx-auto max-w-2xl pt-6 md:pt-10">
+<div class="mx-auto max-w-5xl pt-6 md:pt-10">
   <p>
     <a routerLink="/" class="btn-secondary"><span aria-hidden="true">← </span>Tous les stades</a>
   </p>
   <h1 class="mt-4 text-2xl font-bold md:text-3xl">{{ heading() }}</h1>
   @if (lookup().stadium; as stadium) {
-    <dl class="mt-6 grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
-      <dt class="text-slate-600">Ville</dt>
-      <dd class="font-medium">{{ stadium.city }}</dd>
-      <dt class="text-slate-600">Pays</dt>
-      <dd class="font-medium">{{ stadium.country }}</dd>
-      @if (stadium.clubs.length > 0) {
-        <dt class="text-slate-600">
-          {{ stadium.clubs.length === 1 ? 'Club résident' : 'Clubs résidents' }}
-        </dt>
-        <dd class="font-medium">{{ stadium.clubs.join(', ') }}</dd>
-      }
-      @if (stadium.capacity !== null) {
-        <dt class="text-slate-600">Capacité</dt>
-        <dd class="font-medium">{{ places(stadium.capacity) }}</dd>
-      }
-    </dl>
-    <p class="mt-6 text-slate-700">Pas encore d'avis sur ce stade.</p>
+    <p class="mt-1 text-slate-700">{{ description(stadium) }}</p>
+    <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-10">
+      <app-stadium-figures [stadiumId]="stadium.id" />
+      <app-stadium-reviews [stadiumId]="stadium.id" />
+    </div>
   } @else if (lookup().error; as message) {
     <p role="alert" class="mt-3 text-red-800">{{ message }}</p>
   } @else {

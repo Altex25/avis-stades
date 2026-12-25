@@ -1,0 +1,98 @@
+@if (statistics(); as figures) {
+  <section class="rounded-lg border-2 border-slate-900 p-4 lg:col-span-2">
+    <h2 tabindex="-1" class="text-xl font-semibold">Accessibilité PMR</h2>
+    @if (accessibility(); as rating) {
+      @if (rating.average !== null) {
+        <p class="mt-1">
+          <span class="block text-2xl font-bold">{{ ratingText(rating.average) }}</span>
+          <span class="text-slate-700">
+            {{ rating.count }} avis sur {{ figures.reviewCount }} la
+            {{ rating.count === 1 ? 'renseigne' : 'renseignent' }}.
+          </span>
+        </p>
+      } @else {
+        <p class="mt-1 text-slate-700">Aucun avis ne la renseigne encore.</p>
+      }
+    }
+  </section>
+
+  <div
+    class="lg:col-start-2 lg:row-start-2 lg:self-start lg:rounded-lg lg:border lg:border-slate-200 lg:p-5"
+  >
+    <section>
+      <h2 class="text-xl font-semibold">Notes</h2>
+      <p class="mt-1">
+        <span class="text-3xl font-bold">
+          {{ figures.rating === null ? 'Pas encore noté' : ratingText(figures.rating) }}
+        </span>
+        <span class="text-slate-700"> d'après {{ figures.reviewCount }} avis</span>
+      </p>
+      <ul role="list" class="mt-4 space-y-3 text-sm">
+        @for (rating of otherRatings(); track rating.criterion) {
+          <li>
+            <span class="flex justify-between gap-3">
+              <span class="text-slate-700">{{ criterionLabel(rating.criterion) }}</span>
+              <span class="font-semibold">
+                {{ rating.average === null ? 'Pas encore noté' : ratingText(rating.average) }}
+              </span>
+            </span>
+            @if (rating.average !== null) {
+              <span aria-hidden="true" class="mt-1 block h-2 overflow-hidden rounded bg-slate-200">
+                <span
+                  class="block h-full bg-slate-900"
+                  [style.width.%]="rating.average * 20"
+                ></span>
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="mt-8 lg:mt-6 lg:border-t lg:border-slate-200 lg:pt-5">
+      <h2 id="average-cost" class="text-xl font-semibold">Coût moyen du déplacement</h2>
+      @if (figures.costs; as costs) {
+        <table aria-labelledby="average-cost" class="mt-2 w-full text-sm">
+          <thead>
+            <tr>
+              <th scope="col" class="py-2 text-left font-medium text-slate-700">Poste</th>
+              <th scope="col" class="py-2 text-right font-medium text-slate-700">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of costs.items; track item.type) {
+              <tr class="border-t border-slate-200">
+                <th scope="row" class="py-2 text-left font-normal text-slate-700">
+                  {{ costLabel(item.type) }}
+                </th>
+                <td class="py-2 text-right font-medium">{{ euros(item.average) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-slate-900">
+              <th scope="row" class="py-2 text-left font-semibold">Total</th>
+              <td class="py-2 text-right font-bold">{{ euros(costs.total) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <p class="mt-1 text-sm text-slate-600">
+          Par supporter, d'après {{ costs.reviewCount }} avis ; montants arrondis.
+        </p>
+      } @else {
+        <p class="mt-1 text-slate-700">Aucun avis n'indique encore ses dépenses.</p>
+      }
+    </section>
+  </div>
+} @else if (loaded() === null) {
+  <app-load-status
+    class="lg:col-span-2"
+    name="figures"
+    loadingText="Chargement des notes et des coûts…"
+    errorText="Les notes et les coûts n'ont pas pu être chargés."
+    [loading]="loading()"
+    [failed]="failed()"
+    [retryable]="retryable()"
+    (again)="retry()"
+  />
+}
