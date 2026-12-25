@@ -1,0 +1,153 @@
+<div class="mx-auto max-w-2xl pt-6 md:pt-10">
+  @if (lookup().stadium; as stadium) {
+    <p class="font-medium wrap-anywhere">{{ stadium.name }}</p>
+    <h1 #heading tabindex="-1" class="mt-1 text-2xl font-bold md:text-3xl">Signaler un avis</h1>
+    @if (outcome(); as reason) {
+      <p
+        #outcomeText
+        data-outcome
+        role="alert"
+        tabindex="-1"
+        class="mt-4 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700"
+      >
+        {{ outcomes[reason] }}
+      </p>
+      <p class="mt-6">
+        <a [routerLink]="['/stades', stadium.slug]" class="btn-secondary">Retour au stade</a>
+      </p>
+    } @else if (review(); as shown) {
+      <section
+        id="reported-review"
+        aria-labelledby="review-title"
+        class="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4"
+      >
+        <h2 id="review-title" class="font-semibold">L'avis concerné</h2>
+        <p class="mt-2 flex justify-between gap-4">
+          <span class="font-medium wrap-anywhere">{{ shown.author ?? 'Compte supprimé' }}</span>
+          @if (shown.rating !== null) {
+            <span class="shrink-0 font-medium">{{ ratingText(shown.rating) }}</span>
+          }
+        </p>
+        <p class="text-sm text-slate-600">Visite du {{ dayText(shown.visitedOn) }}</p>
+        <p class="mt-2 whitespace-pre-line wrap-anywhere text-slate-700">
+          {{ shown.comment ?? 'Aucun commentaire' }}
+        </p>
+      </section>
+      @if (refusal(); as reason) {
+        <section
+          #refused
+          data-refusal
+          tabindex="-1"
+          aria-labelledby="refusal-text"
+          class="error-summary mt-6"
+        >
+          <p id="refusal-text" class="font-medium text-red-800">{{ refusals[reason] }}</p>
+          @if (reason === 'signed-out') {
+            <p class="mt-2">
+              <a href="connexion" target="_blank">Se connecter (nouvel onglet)</a>
+            </p>
+          }
+        </section>
+      }
+      @if (errors().length > 0) {
+        <app-error-summary [errors]="errors()" />
+      }
+      <form class="mt-6 space-y-6" novalidate (submit)="send($event)">
+        <fieldset [attr.aria-describedby]="reasonError() ? 'reason-error' : null">
+          <legend class="font-medium">Pourquoi signalez-vous cet avis ? (obligatoire)</legend>
+          @for (reason of reasons; track reason) {
+            <label class="mt-1 flex w-fit items-center gap-3 py-2">
+              <input
+                type="radio"
+                [id]="'reason-' + reason"
+                [value]="reason"
+                [formField]="fields.reason"
+                class="size-5 accent-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              />
+              {{ reasonLabel(reason) }}
+            </label>
+          }
+          @if (reasonError(); as message) {
+            <p id="reason-error" class="field-error">{{ message }}</p>
+          }
+        </fieldset>
+        <div>
+          <label for="details" class="field-label"
+            >Précisions ({{ detailsRequired() ? 'obligatoire' : 'facultatif' }})</label
+          >
+          <p id="details-hint" class="field-hint">
+            N'y donnez pas de données personnelles : elles sont conservées, sans lien avec vous,
+            même si vous supprimez votre compte.
+          </p>
+          <textarea
+            id="details"
+            rows="5"
+            [formField]="fields.details"
+            [attr.aria-invalid]="detailsError() ? 'true' : null"
+            [attr.aria-describedby]="
+              detailsError()
+                ? 'details-hint details-count details-error'
+                : 'details-hint details-count'
+            "
+            class="field-input"
+          ></textarea>
+          <p id="details-count" class="field-hint">{{ detailsCount() }}</p>
+          @if (detailsError(); as message) {
+            <p id="details-error" class="field-error">{{ message }}</p>
+          }
+        </div>
+        <div class="space-y-2 text-slate-700">
+          <p>
+            Votre pseudo ne sera pas communiqué à l'auteur de l'avis. L'avis reste visible jusqu'à
+            la décision de la modération.
+          </p>
+          <p>
+            En envoyant ce signalement, vous déclarez de bonne foi que ces informations sont
+            exactes.
+          </p>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              [attr.aria-disabled]="fields().submitting() ? 'true' : null"
+              class="btn-primary"
+            >
+              {{ refusal() ? 'Réessayer' : 'Envoyer le signalement' }}
+            </button>
+            <a [routerLink]="['/stades', stadium.slug]" class="btn-secondary px-4 py-2.5 text-base"
+              >Annuler</a
+            >
+          </div>
+          <p role="status" class="mt-2 text-sm text-slate-700">
+            @if (fields().submitting()) {
+              Envoi en cours…
+            }
+          </p>
+        </div>
+      </form>
+    } @else {
+      <div class="mt-4">
+        <app-load-status
+          name="review"
+          loadingText="Chargement de l'avis…"
+          errorText="L'avis n'a pas pu être chargé."
+          [loading]="loading()"
+          [failed]="failed()"
+          [retryable]="retryable()"
+          (again)="load()"
+        />
+      </div>
+    }
+  } @else {
+    <p>
+      <a routerLink="/" class="btn-secondary"><span aria-hidden="true">← </span>Tous les stades</a>
+    </p>
+    <h1 class="mt-4 text-2xl font-bold md:text-3xl">{{ stadiumHeading(lookup()) }}</h1>
+    @if (lookup().error; as message) {
+      <p role="alert" class="mt-3 text-red-800">{{ message }}</p>
+    } @else {
+      <p class="mt-3 text-slate-700">Ce stade n'est pas référencé.</p>
+    }
+  }
+</div>

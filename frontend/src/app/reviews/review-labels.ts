@@ -1,4 +1,4 @@
-import { CostType, Criterion, TransportMode } from './review-api';
+import { CostType, Criterion, ReportReason, Review, TransportMode } from './review-api';
 
 const CRITERIA: Record<Criterion, string> = {
   ATMOSPHERE: 'Ambiance',
@@ -28,11 +28,22 @@ const TRANSPORTS: Record<TransportMode, string> = {
   OTHER: 'Autre',
 };
 
+const REASONS: Record<ReportReason, string> = {
+  FAKE: 'Faux avis',
+  OFFENSIVE: 'Propos injurieux',
+  OFF_TOPIC: 'Hors sujet',
+  PERSONAL_DATA: 'Données personnelles',
+  OTHER: 'Autre',
+};
+
 /** Values in display order. */
 export const CRITERION_ORDER = Object.keys(CRITERIA) as Criterion[];
 export const COST_ORDER = Object.keys(COSTS) as CostType[];
 export const TRANSPORT_ORDER = Object.keys(TRANSPORTS) as TransportMode[];
 
+export const REASON_ORDER = Object.keys(REASONS) as ReportReason[];
+
+const COUNT = new Intl.NumberFormat('fr-FR');
 const AVERAGE = new Intl.NumberFormat('fr-FR', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
@@ -56,6 +67,24 @@ export function costLabel(type: CostType): string {
 
 export function transportLabel(mode: TransportMode): string {
   return TRANSPORTS[mode];
+}
+
+export function reasonLabel(reason: ReportReason): string {
+  return REASONS[reason];
+}
+
+/** Whether this user wrote the review: a pseudo belongs to one account, whatever its case. */
+export function isOwnReview(review: Review, user: { pseudo: string } | null): boolean {
+  return user !== null && review.author?.toLowerCase() === user.pseudo.toLowerCase();
+}
+
+/** How many characters are left in a text, or how many are too many. */
+export function remainingText(text: string, longest: number): string {
+  const left = longest - text.trim().length;
+  const many = Math.abs(left) > 1 ? 's' : '';
+  return left < 0
+    ? `${COUNT.format(-left)} caractère${many} en trop`
+    : `${COUNT.format(left)} caractère${many} restant${many}`;
 }
 
 /** Average written in full, always with one decimal: « 4,0 sur 5 ». */

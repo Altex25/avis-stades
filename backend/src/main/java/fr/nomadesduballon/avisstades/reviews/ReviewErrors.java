@@ -50,6 +50,11 @@ class ReviewErrors {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Unknown stadium");
 	}
 
+	@ExceptionHandler(UnknownReviewException.class)
+	ProblemDetail unknownReview() {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Unknown review");
+	}
+
 	@ExceptionHandler(TooManyReviewsException.class)
 	ResponseEntity<ProblemDetail> tooManyReviews() {
 		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)

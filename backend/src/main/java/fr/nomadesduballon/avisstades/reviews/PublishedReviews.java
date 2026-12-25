@@ -7,11 +7,13 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -26,7 +28,7 @@ import fr.nomadesduballon.avisstades.users.AccountPseudos;
  * Read access to the published reviews.
  */
 @Repository
-class PublishedReviews implements ReviewFigures {
+class PublishedReviews implements ReviewFigures, ReviewDirectory {
 
 	static final int PAGE_SIZE = 10;
 
@@ -67,6 +69,32 @@ class PublishedReviews implements ReviewFigures {
 			.query(PublishedReviews::row)
 			.list();
 		return new ReviewPage(complete(rows.subList(0, Math.min(rows.size(), PAGE_SIZE))), rows.size() > PAGE_SIZE);
+	}
+
+	/**
+	 * Reads one published review of a stadium, as the list shows it.
+	 */
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	Optional<ReviewPage.Review> one(UUID stadiumId, UUID reviewId) {
+		return published(reviewId).filter(review -> review.stadiumId().equals(stadiumId)).map(review -> find(reviewId));
+	}
+
+	@Override
+	public Optional<PublishedReview> published(UUID reviewId) {
+		return jdbc.sql("SELECT id, stadium_id, author_id FROM review WHERE id = :id AND status = 'PUBLISHED'")
+			.param("id", reviewId)
+			.query((line, index) -> new PublishedReview(line.getObject("id", UUID.class),
+					line.getObject("stadium_id", UUID.class), line.getObject("author_id", UUID.class)))
+			.optional();
+	}
+
+	@Override
+	public Set<UUID> existing(Collection<UUID> reviewIds) {
+		if (reviewIds.isEmpty()) {
+			return Set.of();
+		}
+		return new HashSet<>(
+				jdbc.sql("SELECT id FROM review WHERE id IN (:ids)").param("ids", reviewIds).query(UUID.class).list());
 	}
 
 	/**

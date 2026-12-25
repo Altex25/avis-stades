@@ -38,6 +38,11 @@ class ReviewController {
 		return reviews.page(stadiumId, page);
 	}
 
+	@GetMapping("/{reviewId}")
+	ReviewPage.Review one(@PathVariable UUID stadiumId, @PathVariable UUID reviewId) {
+		return reviews.one(stadiumId, reviewId).orElseThrow(UnknownReviewException::new);
+	}
+
 	/**
 	 * Publishes a review: 201 when it is saved, 200 with the review already saved when it is sent again.
 	 */

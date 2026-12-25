@@ -169,6 +169,22 @@ class ReviewControllerTests {
 	}
 
 	@Test
+	void givesOnePublishedReview() {
+		UUID stadium = samples.stadiumId(LENS);
+		UUID review = samples.on(LENS).rated(Criterion.ACCESS, 3).comment("Seul").save();
+		UUID hidden = samples.on(LENS).hidden().save();
+		UUID elsewhere = samples.on(MILAN).save();
+
+		assertThat(mvc.get().uri("/api/stadiums/{s}/reviews/{r}", stadium, review)).hasStatusOk()
+			.bodyJson()
+			.isLenientlyEqualTo("{\"id\":\"%s\",\"rating\":3.0,\"comment\":\"Seul\"}".formatted(review));
+		for (UUID missing : List.of(hidden, elsewhere, UUID.randomUUID())) {
+			assertThat(mvc.get().uri("/api/stadiums/{s}/reviews/{r}", stadium, missing)).hasStatus(HttpStatus.NOT_FOUND);
+		}
+		assertThat(mvc.get().uri("/api/stadiums/{s}/reviews/pas-un-uuid", stadium)).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
 	void givesTheTransport() {
 		samples.on(LENS).publishedAt(NOON).transport(TransportMode.SUPPORTER_COACH).from("Lille").save();
 		samples.on(LENS).publishedAt(NOON.minusSeconds(60)).save();

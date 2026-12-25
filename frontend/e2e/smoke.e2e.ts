@@ -528,6 +528,99 @@ test.describe('single deployable', () => {
     });
   });
 
+  test(
+    'sends a visitor to sign in before reporting a review',
+    { tag: '@demo' },
+    async ({ page }) => {
+      await page.goto('stades/stade-bollaert-delelis');
+      await page.getByRole('link', { name: "Signaler l'avis de Demo-Famille" }).first().click();
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Se connecter');
+      expect(new URL(page.url()).searchParams.get('retour')).toMatch(
+        /^\/stades\/stade-bollaert-delelis\/avis\/[0-9a-f-]{36}\/signalement$/,
+      );
+    },
+  );
+
+  test.describe('review report with the session and the report simulated', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    const axe = (page: import('@playwright/test').Page) =>
+      new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+
+    test.beforeEach(async ({ page }) => {
+      await page.route('**/api/session', (route) =>
+        route.fulfill({ json: { pseudo: 'Marc62', role: 'MEMBER', secondFactor: false } }),
+      );
+      await page.goto('stades/stade-bollaert-delelis');
+    });
+
+    test('reports a review with the keyboard only', { tag: '@demo' }, async ({ page }) => {
+      let sent: unknown = null;
+      await page.route('**/api/reviews/*/reports', (route) => {
+        sent = route.request().postDataJSON();
+        return route.fulfill({ status: 201 });
+      });
+      await page
+        .getByRole('link', { name: /^Signaler l'avis/ })
+        .first()
+        .press('Enter');
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Signaler un avis');
+      await expect(page.getByRole('region', { name: "L'avis concerné" })).toContainText('Demo-');
+      expect((await axe(page)).violations).toEqual([]);
+      const send = page.getByRole('button', { name: 'Envoyer le signalement' });
+      await send.press('Enter');
+      const errors = page.getByRole('region', { name: 'Le formulaire contient des erreurs' });
+      await expect(errors).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('radio', { name: 'Faux avis' })).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(page.getByRole('radio', { name: 'Autre' })).toBeChecked();
+      await page.keyboard.press('Tab');
+      await expect(page.getByLabel('Précisions (obligatoire)')).toBeFocused();
+      await page.keyboard.type('Copié sur un autre site');
+      await send.press('Enter');
+
+      await expect(page.getByText('Votre signalement est transmis à la modération.')).toBeFocused();
+      expect(sent).toEqual({ reason: 'OTHER', details: 'Copié sur un autre site' });
+    });
+
+    test('keeps the reasons readable in forced colors', { tag: '@demo' }, async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+      await page
+        .getByRole('link', { name: /^Signaler l'avis/ })
+        .first()
+        .click();
+      const pageText = await page
+        .getByRole('heading', { level: 1, name: 'Signaler un avis' })
+        .evaluate((heading) => getComputedStyle(heading).color);
+
+      expect(pageText).toBe('rgb(255, 255, 255)');
+      for (const shown of ['Propos injurieux', 'Pourquoi signalez-vous cet avis ? (obligatoire)']) {
+        await expect(page.getByText(shown)).toHaveCSS('color', pageText);
+      }
+    });
+
+    test('keeps the report form within a narrow screen', { tag: '@demo' }, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page
+        .getByRole('link', { name: /^Signaler l'avis/ })
+        .first()
+        .click();
+      await page.getByRole('radio', { name: 'Autre' }).check();
+
+      expect((await axe(page)).violations).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        320,
+      );
+    });
+  });
+
   test.describe('account deletion with the API simulated', () => {
     test.use({ serviceWorkers: 'block' });
 

@@ -64,6 +64,15 @@ export interface NewReview {
   comment?: string;
 }
 
+/** Why a review is reported. */
+export type ReportReason = 'FAKE' | 'OFFENSIVE' | 'OFF_TOPIC' | 'PERSONAL_DATA' | 'OTHER';
+
+/** Report to send; `details` are for the moderators only. */
+export interface NewReport {
+  reason: ReportReason;
+  details?: string;
+}
+
 /** Part of the reviews of a stadium, from the newest. */
 export interface ReviewPage {
   reviews: Review[];
@@ -82,6 +91,15 @@ export class ReviewApi {
   /** Reads a page of reviews; the first one is 0. */
   reviews(stadiumId: string, page: number): Observable<ReviewPage> {
     return this.http.get<ReviewPage>(`api/stadiums/${stadiumId}/reviews`, { params: { page } });
+  }
+
+  /** Reads one published review; a hidden or erased one answers 404. */
+  review(stadiumId: string, reviewId: string): Observable<Review> {
+    return this.http.get<Review>(`api/stadiums/${stadiumId}/reviews/${reviewId}`);
+  }
+
+  report(reviewId: string, report: NewReport): Observable<unknown> {
+    return this.http.post(`api/reviews/${reviewId}/reports`, report);
   }
 
   /** Publishes a review; `created` is false when an earlier request had already published it. */
