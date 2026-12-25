@@ -53,7 +53,7 @@ class ReviewReporting {
 	@Transactional
 	void report(UUID reporter, UUID reviewId, ReportSubmission submission) {
 		NewReport report = NewReport.from(submission);
-		PublishedReview review = reviews.published(reviewId).orElseThrow(ReviewNotPublishedException::new);
+		PublishedReview review = reviews.holdPublished(reviewId).orElseThrow(ReviewNotPublishedException::new);
 		if (review.authorId().equals(reporter)) {
 			throw new OwnReviewException();
 		}

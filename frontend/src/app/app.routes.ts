@@ -6,9 +6,6 @@ import { VerifyEmail } from './account/verify-email';
 import { ResendLink } from './account/resend-link';
 import { TermsOfUse } from './pages/terms-of-use';
 import { NotFound } from './pages/not-found';
-import { StaffWorkspace } from './staff/staff-workspace';
-import { RoleManagement } from './admin/role-management';
-import { AccountRoleForm } from './admin/account-role-form';
 import { MyAccountPage } from './my-account/my-account';
 import { AccountDeletion } from './my-account/account-deletion';
 import { leaveGuard } from './reviews/leave-dialog';
@@ -49,18 +46,11 @@ export const routes: Routes = [
   { path: 'conditions-utilisation', component: TermsOfUse, title: "Conditions d'utilisation" },
   {
     path: 'moderation',
-    component: StaffWorkspace,
-    title: 'Espace modération',
-    data: { space: 'moderation' },
+    loadChildren: () => import('./staff/staff.routes').then((staff) => staff.moderationRoutes),
   },
   {
     path: 'administration',
-    component: StaffWorkspace,
-    data: { space: 'administration' },
-    children: [
-      { path: '', component: RoleManagement, title: 'Administration' },
-      { path: 'comptes/:id', component: AccountRoleForm, title: 'Rôle du compte' },
-    ],
+    loadChildren: () => import('./staff/staff.routes').then((staff) => staff.administrationRoutes),
   },
   { path: '**', component: NotFound, title: 'Page introuvable' },
 ];

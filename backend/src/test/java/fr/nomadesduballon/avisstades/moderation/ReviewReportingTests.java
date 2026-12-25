@@ -60,7 +60,7 @@ class ReviewReportingTests {
 	@BeforeEach
 	void publishAReview() {
 		reporting = new ReviewReporting(reviews, reports, events, clock);
-		lenient().when(reviews.published(REVIEW)).thenReturn(Optional.of(new PublishedReview(REVIEW, STADIUM, AUTHOR)));
+		lenient().when(reviews.holdPublished(REVIEW)).thenReturn(Optional.of(new PublishedReview(REVIEW, STADIUM, AUTHOR)));
 		lenient().when(reports.insert(any(), any(), any(), any(), any())).thenReturn(true);
 	}
 
@@ -68,7 +68,7 @@ class ReviewReportingTests {
 	@DisplayName("Given a review that is not published, when it is reported, then nothing is saved")
 	void refusesAReviewThatIsNotPublished() {
 		UUID hidden = UUID.randomUUID();
-		when(reviews.published(hidden)).thenReturn(Optional.empty());
+		when(reviews.holdPublished(hidden)).thenReturn(Optional.empty());
 
 		assertThatExceptionOfType(ReviewNotPublishedException.class)
 			.isThrownBy(() -> reporting.report(REPORTER, hidden, FAKE));

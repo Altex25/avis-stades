@@ -141,7 +141,6 @@ describe('StaffWorkspace', () => {
 
     expect(heading()).toBe('Administration');
     expect(page.querySelector('router-outlet')).not.toBeNull();
-    expect(page.textContent).not.toContain('Cet espace accueillera');
     expect(document.activeElement).toBe(page.querySelector('h1'));
   });
 
@@ -153,7 +152,7 @@ describe('StaffWorkspace', () => {
     await settle();
 
     expect(heading()).toBe('Espace modération');
-    expect(page.textContent).toContain('Cet espace accueillera le traitement des signalements.');
+    expect(page.querySelector('router-outlet')).not.toBeNull();
   });
 
   it('tellsAMemberTheSpaceIsReserved', async () => {

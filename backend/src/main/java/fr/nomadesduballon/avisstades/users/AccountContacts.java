@@ -1,5 +1,6 @@
 package fr.nomadesduballon.avisstades.users;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,6 +14,11 @@ public interface AccountContacts {
 	 * Finds the holder of an account; an account that does not exist, or no longer, is absent.
 	 */
 	Optional<Contact> of(UUID accountId);
+
+	/**
+	 * Moderators and administrators.
+	 */
+	List<Contact> team();
 
 	/**
 	 * Holder of an account. Its description leaves the address out.

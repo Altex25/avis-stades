@@ -23,10 +23,11 @@ public class ReviewSamples {
 	}
 
 	/**
-	 * Removes every review and report, the averages computed from them and the accounts created here.
+	 * Removes every review, report and decision, the averages computed from them and the accounts created here.
 	 */
 	public void clear() {
 		jdbc.sql("DELETE FROM report").update();
+		jdbc.sql("DELETE FROM moderation_decision").update();
 		jdbc.sql("DELETE FROM review").update();
 		if (jdbc.sql("SELECT to_regclass('stadium_statistics') IS NOT NULL").query(Boolean.class).single()) {
 			jdbc.sql("DELETE FROM stadium_statistics").update();

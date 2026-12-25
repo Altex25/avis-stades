@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,16 +62,30 @@ class Mailer {
 	 * Sends an e-mail that must not be missed, whatever was sent before.
 	 */
 	void sendRegardlessOfCeiling(String to, String subject, String text) {
+		if (isFictitious(to)) {
+			return;
+		}
 		countBelow(Integer.MAX_VALUE);
 		mail(to, subject, text);
 	}
 
 	private void sendBelow(int limit, String to, String subject, String text) {
+		if (isFictitious(to)) {
+			return;
+		}
 		if (!countBelow(limit)) {
 			LOG.warn("E-mail not sent: {} e-mails already sent today, out of a daily ceiling of {}", limit, dailyCeiling);
 			return;
 		}
 		mail(to, subject, text);
+	}
+
+	/**
+	 * Whether an address can never receive anything: the accounts of the demo reviews use the reserved domain
+	 * {@code .invalid}, and bounces would harm the reputation of the sender.
+	 */
+	private static boolean isFictitious(String address) {
+		return address.toLowerCase(Locale.ROOT).endsWith(".invalid");
 	}
 
 	private void mail(String to, String subject, String text) {

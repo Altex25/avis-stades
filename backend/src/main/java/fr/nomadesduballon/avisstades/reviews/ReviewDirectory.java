@@ -16,6 +16,11 @@ public interface ReviewDirectory {
 	Optional<PublishedReview> published(UUID reviewId);
 
 	/**
+	 * Finds a review like {@link #published}, and keeps it published until the transaction of the caller ends.
+	 */
+	Optional<PublishedReview> holdPublished(UUID reviewId);
+
+	/**
 	 * Those of these reviews that still exist, hidden ones included.
 	 */
 	Set<UUID> existing(Collection<UUID> reviewIds);

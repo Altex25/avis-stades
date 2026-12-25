@@ -90,7 +90,7 @@ class AccountEmails {
 		mailer.sendRegardlessOfCeiling(event.email(), "Avis Stades, Les Nomades du Ballon : votre compte a été supprimé", """
 				Bonjour %s,
 
-				Le %s, votre compte Avis Stades a été supprimé à votre demande, avec tout ce qui y était rattaché. Seuls vos signalements d'avis sont conservés, sans lien avec vous.
+				Le %s, votre compte Avis Stades a été supprimé à votre demande, avec tout ce qui y était rattaché. Seuls vos signalements d'avis et, si vous avez modéré, vos décisions sont conservés, sans lien avec vous.
 
 				Vous pouvez créer un nouveau compte avec la même adresse quand vous le souhaitez. Votre pseudo restera indisponible pendant 7 jours.
 

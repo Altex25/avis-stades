@@ -1,18 +1,29 @@
 package fr.nomadesduballon.avisstades.moderation;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import fr.nomadesduballon.avisstades.moderation.ModerationViews.ReasonCount;
+import fr.nomadesduballon.avisstades.moderation.ModerationViews.ReasonDetails;
+
 /**
  * Stored reports. The database decides on duplicates, so that two requests at the same time cannot both save one.
  */
 @Repository
-class Reports {
+class Reports implements ModerationQueue {
 
 	private final JdbcClient jdbc;
 
@@ -40,6 +51,92 @@ class Reports {
 	}
 
 	/**
+	 * Closes the open reports of a review with a decision, within the transaction of the caller.
+	 * @return how many reports were open
+	 */
+	int close(UUID review, UUID decision) {
+		return jdbc
+			.sql("UPDATE report SET status = 'HANDLED', decision_id = :decision WHERE review_id = :review AND status = 'PENDING'")
+			.param("review", review)
+			.param("decision", decision)
+			.update();
+	}
+
+	/**
+	 * Reviews that have open reports, from the oldest first report.
+	 */
+	List<OpenCase> open(int limit, long offset) {
+		return jdbc.sql("""
+				SELECT review_id, min(created_at) AS first_reported_at FROM report WHERE status = 'PENDING'
+				GROUP BY review_id ORDER BY first_reported_at, review_id LIMIT :limit OFFSET :offset
+				""")
+			.param("limit", limit)
+			.param("offset", offset)
+			.query((line, index) -> new OpenCase(line.getObject("review_id", UUID.class),
+					line.getObject("first_reported_at", OffsetDateTime.class).toInstant()))
+			.list();
+	}
+
+	@Override
+	public Waiting waiting(Instant before) {
+		return jdbc.sql("""
+				SELECT count(*) AS reviews, count(*) FILTER (WHERE first_reported_at < :before) AS older
+				FROM (SELECT min(created_at) AS first_reported_at FROM report WHERE status = 'PENDING' GROUP BY review_id)
+				    AS waiting
+				""")
+			.param("before", before.atOffset(ZoneOffset.UTC))
+			.query((line, index) -> new Waiting(line.getInt("reviews"), line.getInt("older")))
+			.single();
+	}
+
+	/**
+	 * Accounts whose reports a decision closed, deleted ones left out.
+	 */
+	List<UUID> reportersOf(UUID decision) {
+		return jdbc.sql("""
+				SELECT reporter_id FROM report WHERE decision_id = :decision AND reporter_id IS NOT NULL
+				ORDER BY created_at, id
+				""").param("decision", decision).query(UUID.class).list();
+	}
+
+	int openCount() {
+		return jdbc.sql("SELECT count(DISTINCT review_id) FROM report WHERE status = 'PENDING'")
+			.query(Integer.class)
+			.single();
+	}
+
+	/**
+	 * Reasons of the open reports of these reviews, from the most frequent.
+	 */
+	Map<UUID, List<ReasonCount>> openReasons(Collection<UUID> reviews) {
+		Map<UUID, List<ReasonCount>> reasons = new HashMap<>();
+		for (UUID review : reviews) {
+			reasons.put(review,
+					openDetails(review).stream().map(reason -> new ReasonCount(reason.reason(), reason.count())).toList());
+		}
+		return reasons;
+	}
+
+	/**
+	 * Open reports of a review by reason, from the most frequent, with what the members wrote.
+	 */
+	List<ReasonDetails> openDetails(UUID review) {
+		Map<ReportReason, List<Optional<String>>> written = new EnumMap<>(ReportReason.class);
+		jdbc.sql("SELECT reason, details FROM report WHERE review_id = :review AND status = 'PENDING' ORDER BY created_at, id")
+			.param("review", review)
+			.query(line -> {
+				written.computeIfAbsent(ReportReason.valueOf(line.getString("reason")), reason -> new ArrayList<>())
+					.add(Optional.ofNullable(line.getString("details")));
+			});
+		return written.entrySet()
+			.stream()
+			.map(reason -> new ReasonDetails(reason.getKey(), reason.getValue().size(),
+					reason.getValue().stream().flatMap(Optional::stream).toList()))
+			.sorted(Comparator.comparingInt(ReasonDetails::count).reversed())
+			.toList();
+	}
+
+	/**
 	 * Accounts that sent at least one report, those already forgotten left out.
 	 */
 	List<UUID> reporters() {
@@ -62,6 +159,12 @@ class Reports {
 
 	void eraseAbout(UUID review) {
 		jdbc.sql("DELETE FROM report WHERE review_id = :review").param("review", review).update();
+	}
+
+	/**
+	 * Review waiting for a decision.
+	 */
+	record OpenCase(UUID reviewId, Instant firstReportedAt) {
 	}
 
 }

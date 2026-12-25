@@ -621,6 +621,143 @@ test.describe('single deployable', () => {
     });
   });
 
+  test.describe('moderation with the API simulated', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    const expectAccessible = async (page: import('@playwright/test').Page) => {
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(violations).toEqual([]);
+      const width = page.viewportSize()!.width;
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    };
+    const decision = {
+      id: 'd1',
+      reviewId: 'r1',
+      stadium: 'San Siro',
+      outcome: 'HIDDEN',
+      ground: 'FAKE',
+      statement: 'Jamais venu au stade.',
+      moderator: 'Sophie',
+      erased: false,
+      decidedAt: '2026-12-26T09:15:00Z',
+    };
+
+    test.beforeEach(async ({ page }) => {
+      await page.route('**/api/session', (route) =>
+        route.fulfill({ json: { pseudo: 'Sophie', role: 'MODERATOR', secondFactor: true } }),
+      );
+      await page.route('**/api/moderation/workspace', (route) => route.fulfill({ json: {} }));
+      await page.route('**/api/moderation/queue?*', (route) =>
+        route.fulfill({
+          json: {
+            total: 1,
+            hasMore: false,
+            reviews: [
+              {
+                id: 'r1',
+                stadium: 'San Siro',
+                excerpt: 'motsansespace'.repeat(9),
+                firstReportedAt: '2026-12-20T10:00:00Z',
+                reasons: [
+                  { reason: 'OFFENSIVE', count: 3 },
+                  { reason: 'PERSONAL_DATA', count: 1 },
+                ],
+              },
+            ],
+          },
+        }),
+      );
+      await page.route('**/api/moderation/decisions?*', (route) =>
+        route.fulfill({ json: { hasMore: false, decisions: [decision] } }),
+      );
+      await page.route('**/api/moderation/reviews/r1', (route) =>
+        route.fulfill({
+          json: {
+            review: {
+              id: 'r1',
+              author: 'Marc62',
+              visitedOn: '2026-11-09',
+              publishedAt: '2026-11-12T10:00:00Z',
+              rating: 1.5,
+              ratings: [{ criterion: 'ATMOSPHERE', value: 1 }],
+              totalCost: 42.5,
+              transport: null,
+              comment: 'motsansespace'.repeat(20),
+              demo: false,
+              hidden: false,
+            },
+            stadium: 'San Siro',
+            own: false,
+            pendingReports: 4,
+            reasons: [
+              { reason: 'OFFENSIVE', count: 3, details: ['Attaque le personnel'] },
+              { reason: 'PERSONAL_DATA', count: 1, details: [] },
+            ],
+            decisions: [{ ...decision, outcome: 'KEPT', ground: null }],
+          },
+        }),
+      );
+    });
+
+    test('hides a review with the keyboard only', async ({ page }) => {
+      let sent: unknown = null;
+      await page.route('**/api/moderation/reviews/r1/decisions', (route) => {
+        sent = route.request().postDataJSON();
+        return route.fulfill({ status: 204 });
+      });
+      await page.goto('moderation');
+      await expect(page.getByRole('link', { name: 'À traiter (1)' })).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole('link', { name: "Examiner l'avis sur San Siro" }).press('Enter');
+
+      await expect(
+        page.getByRole('heading', { name: 'Avis de Marc62 sur San Siro' }),
+      ).toBeVisible();
+      await expect(page).toHaveTitle('Avis signalé · Avis Stades');
+      await expectAccessible(page);
+      const hide = page.getByRole('button', { name: "Masquer l'avis" });
+      await hide.press('Enter');
+      await expect(
+        page.getByRole('region', { name: 'Le formulaire contient des erreurs' }),
+      ).toBeFocused();
+      await expectAccessible(page);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByLabel('Motivation')).toBeFocused();
+      await page.keyboard.type('Insulte le personnel.');
+      await hide.press('Enter');
+
+      await expect(page.getByText(/^\s*L'avis est masqué\./)).toBeFocused();
+      expect(sent).toEqual({
+        outcome: 'HIDDEN',
+        ground: 'OFFENSIVE',
+        statement: 'Insulte le personnel.',
+        pendingReports: 4,
+        lastDecision: 'd1',
+      });
+      await page.getByRole('link', { name: 'Traités' }).press('Enter');
+      await expect(page.getByText('Masqué · faux avis')).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test('fits the moderation within a narrow screen', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      for (const [path, shown] of [
+        ['moderation', 'San Siro'],
+        ['moderation/traites', 'San Siro'],
+        ['moderation/avis/r1', 'Votre décision'],
+      ]) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { name: shown, exact: true })).toBeVisible();
+        await expectAccessible(page);
+      }
+    });
+  });
+
   test.describe('account deletion with the API simulated', () => {
     test.use({ serviceWorkers: 'block' });
 

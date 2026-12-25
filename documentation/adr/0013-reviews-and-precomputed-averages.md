@@ -46,11 +46,11 @@ page displayed in less than 2 s on 4G.
 - After a lost event, averages stay wrong until the next startup or the next night.
 - Every amount is in euros, including for trips to England. The scoping documents planned a currency for each amount.
 - Rounded items may not add up exactly to the rounded total; the page says that amounts are rounded.
-- Pages are counted from the newest review. If a review is hidden between two pages, the next page skips one; to be
-  reviewed with US09.
+- Pages are counted from the newest review. If a review is hidden between two pages, the next page skips one:
+  accepted (ADR 0016).
 - Erasing the reviews of a deleted account (US07) needs its own nightly catch-up, for the same reason as the averages.
 - Smoke tests that read the fictitious reviews are tagged `@demo`: to be excluded in production.
-- Members publish reviews since US07 (ADR 0014). Nothing hides one from the application yet (US09).
+- Members publish reviews since US07 (ADR 0014). Moderators hide and restore them since US09 (ADR 0016).
 - `R__demo_reviews.sql` cannot simply be removed from a database that has received it: Flyway would refuse to start. To
   drop the fictitious reviews, keep the file and leave only its `DELETE` statements.
 - Speed is measured by hand with `frontend/e2e/stadium-page-speed.mjs`, not in the CI, whose speed varies too much:

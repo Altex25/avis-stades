@@ -7,6 +7,7 @@
   - deux comptes supporters confirmés, A et B, avec leurs boîtes de test ; B a donné un avis sur San Siro ;
   - accès à la console PostgreSQL et au journal de l'application.
 - Jouer les scénarios dans l'ordre : REC-08-06 supprime le compte A.
+- Depuis US09 (#18), les signalements se lisent aussi dans la file de modération, sans le nom de qui a signalé.
 
 ## Scénarios
 
