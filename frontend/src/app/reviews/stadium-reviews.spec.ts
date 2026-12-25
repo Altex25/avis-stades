@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { Session } from '../account/session';
 import { Review } from './review-api';
 import { StadiumReviews } from './stadium-reviews';
 
@@ -116,6 +117,48 @@ describe('StadiumReviews', () => {
 
     expect(text(items()[0])).toContain('Transport : car de supporters');
     expect(text(items()[1])).not.toContain('Transport');
+  });
+
+  describe('reporting', () => {
+    const reports = () => Array.from(page.querySelectorAll('a')).map((link) => text(link));
+
+    async function signIn(pseudo: string | null) {
+      const loading = TestBed.inject(Session).load();
+      http
+        .expectOne('api/session')
+        .flush(
+          pseudo && { pseudo, role: 'MEMBER', secondFactor: false },
+          pseudo ? {} : { status: 204, statusText: 'No Content' },
+        );
+      await loading;
+      await fixture.whenStable();
+    }
+
+    it("offers to report each review but one's own", async () => {
+      await answer([
+        review('1', { author: 'ogcn_06' }),
+        review('2', { author: 'Julien' }),
+        review('3', { author: null }),
+      ]);
+      expect(reports()).toEqual([]);
+
+      await signIn('JULIEN');
+
+      expect(reports()).toEqual([
+        "Signaler l'avis de ogcn_06",
+        "Signaler l'avis d'un compte supprimé",
+      ]);
+      const link = page.querySelector('a')!;
+      expect(link.getAttribute('href')).toBe('/stades/san-siro/avis/1/signalement');
+      expect(link.classList).toContain('btn-secondary');
+    });
+
+    it('offers it to a visitor too', async () => {
+      await answer([review('1', { author: 'ogcn_06' })]);
+      await signIn(null);
+
+      expect(reports()).toEqual(["Signaler l'avis de ogcn_06"]);
+    });
   });
 
   it('invites to give the first review', async () => {

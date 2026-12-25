@@ -14,7 +14,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import com.jayway.jsonpath.JsonPath;
-import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,8 +33,8 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import fr.nomadesduballon.avisstades.RealCsrfToken;
 import fr.nomadesduballon.avisstades.TestcontainersConfiguration;
 
 /**
@@ -211,7 +210,7 @@ class ReviewSubmissionTests {
 
 		assertThat(mvc.post()
 			.uri("/api/stadiums/{id}/reviews", lens)
-			.with(csrfToken())
+			.with(RealCsrfToken.from(mvc))
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body)).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(mvc.post()
@@ -258,23 +257,10 @@ class ReviewSubmissionTests {
 		return mvc.post()
 			.uri("/api/stadiums/{id}/reviews", stadium)
 			.with(user(account.toString()).roles("MEMBER"))
-			.with(csrfToken())
+			.with(RealCsrfToken.from(mvc))
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body)
 			.exchange();
-	}
-
-	/**
-	 * Real token, read from its cookie: the test support of Spring Security would replace the repository for every
-	 * test that shares this context.
-	 */
-	private RequestPostProcessor csrfToken() {
-		Cookie token = mvc.get().uri("/api/session").exchange().getResponse().getCookie("XSRF-TOKEN");
-		return request -> {
-			request.setCookies(token);
-			request.addHeader("X-XSRF-TOKEN", token.getValue());
-			return request;
-		};
 	}
 
 	private static String valid(UUID id, String visitedOn) {

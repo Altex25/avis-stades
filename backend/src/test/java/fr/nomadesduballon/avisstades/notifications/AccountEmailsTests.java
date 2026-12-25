@@ -31,9 +31,9 @@ class AccountEmailsTests {
 
 	private final MutableClock clock = new MutableClock(Instant.parse("2026-12-07T10:00:00Z"));
 
-	private final AccountEmails emails = new AccountEmails(mailSender,
-			"Les Nomades du Ballon - Avis Stades <no-reply@example.org>", "https://recette.example.org/avis-stades",
-			2, clock);
+	private final AccountEmails emails = new AccountEmails(
+			new Mailer(mailSender, "Les Nomades du Ballon - Avis Stades <no-reply@example.org>", 2, clock),
+			"https://recette.example.org/avis-stades");
 
 	@Test
 	void sendsTheVerificationLinkOnBehalfOfTheAssociation() {
@@ -146,7 +146,7 @@ class AccountEmailsTests {
 		assertThat(message.getText()).isEqualTo("""
 				Bonjour Marc,
 
-				Le 17 décembre 2026 à 18 h 30, votre compte Avis Stades a été supprimé à votre demande, avec tout ce qui y était rattaché.
+				Le 17 décembre 2026 à 18 h 30, votre compte Avis Stades a été supprimé à votre demande, avec tout ce qui y était rattaché. Seuls vos signalements d'avis sont conservés, sans lien avec vous.
 
 				Vous pouvez créer un nouveau compte avec la même adresse quand vous le souhaitez. Votre pseudo restera indisponible pendant 7 jours.
 

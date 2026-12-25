@@ -35,6 +35,21 @@ describe('ReviewApi', () => {
     expect(hasMore).toBe(true);
   });
 
+  it('reads one review, and sends a report', () => {
+    let author: string | null = null;
+    let sent = false;
+    api.review('s1', 'r1').subscribe((review) => (author = review.author));
+    api.report('r1', { reason: 'FAKE' }).subscribe(() => (sent = true));
+
+    http.expectOne('api/stadiums/s1/reviews/r1').flush({ author: 'ogcn_06' });
+    const request = http.expectOne({ method: 'POST', url: 'api/reviews/r1/reports' });
+    expect(request.request.body).toEqual({ reason: 'FAKE' });
+    request.flush(null, { status: 201, statusText: 'Created' });
+
+    expect(author).toBe('ogcn_06');
+    expect(sent).toBe(true);
+  });
+
   it.each([
     [201, true],
     [200, false],

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import fr.nomadesduballon.avisstades.PlainText;
 import fr.nomadesduballon.avisstades.reviews.InvalidReviewException.FieldError;
 
 /**
@@ -136,22 +137,17 @@ record NewReview(UUID id, LocalDate visitedOn, Map<Criterion, Integer> ratings, 
 	}
 
 	private static String text(String field, String given, int longest, List<FieldError> errors) {
-		if (given == null) {
+		String cleaned = PlainText.clean(given);
+		if (cleaned == null) {
 			return null;
 		}
-		String cleaned = given.replace("\r\n", "\n").strip();
 		if (cleaned.length() > longest) {
 			errors.add(new FieldError(field, "too-long"));
 		}
-		else if (cleaned.codePoints().anyMatch(NewReview::cannotBeStored)) {
+		else if (!PlainText.isStorable(cleaned)) {
 			errors.add(new FieldError(field, "invalid"));
 		}
-		return cleaned.isEmpty() ? null : cleaned;
-	}
-
-	private static boolean cannotBeStored(int codePoint) {
-		return Character.getType(codePoint) == Character.SURROGATE
-				|| (Character.isISOControl(codePoint) && codePoint != '\n' && codePoint != '\t');
+		return cleaned;
 	}
 
 }

@@ -1,9 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { FormField } from '@angular/forms/signals';
 import { LONGEST_COMMENT, ReviewFields } from './review-draft';
+import { remainingText } from './review-labels';
 import { visibleError } from './review-steps';
-
-const COUNT = new Intl.NumberFormat('fr-FR');
 
 /** Fourth step of a review: an optional comment in plain text. */
 @Component({
@@ -39,11 +38,7 @@ export class CommentStep {
   readonly attempted = input.required<boolean>();
 
   protected readonly error = computed(() => visibleError(this.fields().comment, this.attempted()));
-  protected readonly count = computed(() => {
-    const left = LONGEST_COMMENT - this.fields().comment().value().trim().length;
-    const many = Math.abs(left) > 1 ? 's' : '';
-    return left < 0
-      ? `${COUNT.format(-left)} caractère${many} en trop`
-      : `${COUNT.format(left)} caractère${many} restant${many}`;
-  });
+  protected readonly count = computed(() =>
+    remainingText(this.fields().comment().value(), LONGEST_COMMENT),
+  );
 }

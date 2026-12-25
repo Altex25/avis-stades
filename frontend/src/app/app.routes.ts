@@ -12,6 +12,7 @@ import { AccountRoleForm } from './admin/account-role-form';
 import { MyAccountPage } from './my-account/my-account';
 import { AccountDeletion } from './my-account/account-deletion';
 import { leaveGuard } from './reviews/leave-dialog';
+import { ReportForm } from './reviews/report-form';
 import { ReviewForm } from './reviews/review-form';
 import { signedInGuard } from './account/signed-in-guard';
 import { StadiumPage } from './stadiums/stadium-page';
@@ -30,6 +31,12 @@ export const routes: Routes = [
         title: 'Donner mon avis',
         canActivate: [signedInGuard],
         canDeactivate: [leaveGuard],
+      },
+      {
+        path: 'avis/:reviewId/signalement',
+        component: ReportForm,
+        title: 'Signaler un avis',
+        canActivate: [signedInGuard],
       },
     ],
   },

@@ -31,7 +31,7 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
  * code factors; a missing code is answered with a problem detail that the PWA recognises, and members are refused
  * without being asked for a code. Before any rule is applied, the users module brings the session up to date with
  * the stored account, so that a change of role counts from the next request. The CSRF token is kept in a cookie
- * readable by the PWA, and renewed on sign-in. A signed-in user submits reviews, and reads and deletes their own
+ * readable by the PWA, and renewed on sign-in. A signed-in user submits and reports reviews, and reads and deletes their own
  * account. Signing out invalidates the session, deletes its cookie and answers without content. A test environment
  * asks search engines not to index it.
  */
@@ -59,14 +59,14 @@ class SecurityConfiguration {
 			.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 			.requestMatchers("/actuator/**").denyAll()
 			.requestMatchers(HttpMethod.GET, "/api/stadiums", "/api/stadiums/*", "/api/stadiums/*/reviews",
-					"/api/stadiums/*/statistics", "/api/environment")
+					"/api/stadiums/*/reviews/*", "/api/stadiums/*/statistics", "/api/environment")
 			.permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/accounts", "/api/accounts/verifications",
 					"/api/accounts/verification-links", "/api/session")
 			.permitAll()
 			.requestMatchers(HttpMethod.GET, "/api/session").permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/session/code", "/api/session/code/verification").authenticated()
-			.requestMatchers(HttpMethod.POST, "/api/stadiums/*/reviews").authenticated()
+			.requestMatchers(HttpMethod.POST, "/api/stadiums/*/reviews", "/api/reviews/*/reports").authenticated()
 			.requestMatchers(HttpMethod.GET, "/api/account").authenticated()
 			.requestMatchers(HttpMethod.POST, "/api/account/deletion").authenticated()
 			.requestMatchers("/api/moderation/**").access(moderators.hasRole("MODERATOR"))

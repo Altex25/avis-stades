@@ -77,6 +77,11 @@ class StadiumCatalogue implements StadiumDirectory {
 			.single();
 	}
 
+	@Override
+	public Optional<String> nameOf(UUID stadiumId) {
+		return jdbc.sql("SELECT name FROM stadium WHERE id = :id").param("id", stadiumId).query(String.class).optional();
+	}
+
 	private static StadiumSummary summary(ResultSet row, int index) throws SQLException {
 		return new StadiumSummary(row.getObject("id", UUID.class), row.getString("slug"), row.getString("name"),
 				row.getString("city"), row.getString("country"), clubs(row));

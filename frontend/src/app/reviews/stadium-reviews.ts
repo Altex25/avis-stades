@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, exhaustMap, startWith, switchMap } from 'rxjs';
+import { Session } from '../account/session';
 import { LoadStatus } from './load-status';
 import { Review, ReviewApi, ReviewPage } from './review-api';
 import {
@@ -17,6 +18,7 @@ import {
   dayText,
   euros,
   instantText,
+  isOwnReview,
   ratingText,
   transportLabel,
 } from './review-labels';
@@ -36,6 +38,7 @@ export class StadiumReviews {
   readonly slug = input.required<string>();
 
   private readonly api = inject(ReviewApi);
+  private readonly session = inject(Session);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly requests = new Subject<void>();
@@ -70,6 +73,11 @@ export class StadiumReviews {
         takeUntilDestroyed(),
       )
       .subscribe((page) => this.append(page));
+  }
+
+  /** Whether to offer to report a review: to everyone but its author, once the session is known. */
+  protected reportable(review: Review): boolean {
+    return this.session.loaded() && !isOwnReview(review, this.session.user());
   }
 
   /** Asks for the next page, or again for the one that failed; ignored while a page is on its way. */

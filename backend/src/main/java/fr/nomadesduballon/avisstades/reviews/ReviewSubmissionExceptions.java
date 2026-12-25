@@ -7,6 +7,12 @@ class UnknownStadiumException extends RuntimeException {
 }
 
 /**
+ * Raised when a stadium has no published review with this identifier.
+ */
+class UnknownReviewException extends RuntimeException {
+}
+
+/**
  * Raised when the identifier of a new review is already the one of another author's review.
  */
 class ReviewIdentifierConflictException extends RuntimeException {

@@ -149,6 +149,25 @@ class AccountDeletionTests {
 	}
 
 	@Test
+	void keepsTheReportsWithoutTheAccount() {
+		SignedIn marc = member();
+		UUID review = new ReviewSamples(jdbc).on("stade-bollaert-delelis").save();
+		assertThat(support().post("/api/reviews/" + review + "/reports", "{\"reason\":\"FAKE\"}", marc.session(),
+				marc.csrf()))
+			.hasStatus(HttpStatus.CREATED);
+
+		assertThat(support().post(DELETION, password(SignedInTestSupport.PASSWORD), marc.session(), marc.csrf()))
+			.hasStatus(HttpStatus.NO_CONTENT);
+
+		await().atMost(10, TimeUnit.SECONDS)
+			.untilAsserted(() -> assertThat(
+					jdbc.sql("SELECT count(*) FROM report WHERE reason = 'FAKE' AND reporter_id IS NULL")
+						.query(Integer.class)
+						.single())
+				.isEqualTo(1));
+	}
+
+	@Test
 	@DisplayName("Given an account no longer verified, when it sends a review, then nothing is saved")
 	void refusesAReviewFromAnUnverifiedAccount() {
 		SignedIn marc = member();
