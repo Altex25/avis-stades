@@ -42,7 +42,7 @@ heavy for the 512 MiB of the recette instance: opening one of 48 megapixels took
 - Signed addresses change at each visit: the browser downloads the thumbnails again.
 - The stadium page shows its ratings in 1.5 s with thirty photos below, for 457 kB (`stadium-page-speed.mjs`, 26 December 2026, on a
   developer's computer). The form is loaded on demand, and the first files are announced in the page.
-- The AWS SDK adds memory: to be watched on the 512 MiB of recette.
+- The AWS SDK adds memory: recette moved to a 1 GiB instance on 26 December 2026 (ADR 0006).
 - A future content security policy (#23) must allow images from the storage.
 
 ## Alternatives considered
