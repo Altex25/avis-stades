@@ -3,6 +3,7 @@ package fr.nomadesduballon.avisstades.photos;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -88,14 +89,14 @@ class CwebpProgram {
 		}
 	}
 
-	private static Path extract() throws IOException {
-		Path program = Files.createTempFile("cwebp-", "");
+	/**
+	 * Copies the shipped program to a new file that only the account of the application can read, change or run.
+	 */
+	static Path extract() throws IOException {
+		Path program = Files.createTempFile("cwebp-", "",
+				PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
 		program.toFile().deleteOnExit();
-		Files.write(program, new ClassPathResource("cwebp/linux-x64/cwebp").getContentAsByteArray());
-		if (!program.toFile().setExecutable(true, true)) {
-			throw new IOException("The temporary directory does not accept programs");
-		}
-		return program;
+		return Files.write(program, new ClassPathResource("cwebp/linux-x64/cwebp").getContentAsByteArray());
 	}
 
 }

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -29,6 +30,14 @@ class CwebpProgramTests {
 
 		assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(program)))
 			.isEqualTo("5ac7ece6bdda1587f3c169ce74ab2734994f9d14e07fc5358208443c1b29edec");
+	}
+
+	@Test
+	void keepsTheShippedProgramFromOtherAccounts() throws IOException {
+		Path program = CwebpProgram.extract();
+
+		assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(program))).isEqualTo("rwx------");
+		assertThat(program).hasSize(4_948_928);
 	}
 
 	@Test

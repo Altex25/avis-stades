@@ -140,13 +140,52 @@ class PhotoConverter {
 
 	/**
 	 * Photo ready to be stored.
-	 *
-	 * @param small thumbnail, 400 pixels at most
-	 * @param large photo at the size it was received
-	 * @param width width of the large file
-	 * @param height height of the large file
 	 */
-	record ConvertedPhoto(byte[] small, byte[] large, int width, int height) {
+	static final class ConvertedPhoto {
+
+		private final byte[] small;
+
+		private final byte[] large;
+
+		private final int width;
+
+		private final int height;
+
+		ConvertedPhoto(byte[] small, byte[] large, int width, int height) {
+			this.small = small;
+			this.large = large;
+			this.width = width;
+			this.height = height;
+		}
+
+		/**
+		 * Thumbnail, 400 pixels at most.
+		 */
+		byte[] small() {
+			return small;
+		}
+
+		/**
+		 * Photo at the size it was received.
+		 */
+		byte[] large() {
+			return large;
+		}
+
+		/**
+		 * Width of the large file.
+		 */
+		int width() {
+			return width;
+		}
+
+		/**
+		 * Height of the large file.
+		 */
+		int height() {
+			return height;
+		}
+
 	}
 
 }

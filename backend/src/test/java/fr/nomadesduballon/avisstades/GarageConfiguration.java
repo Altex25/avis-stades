@@ -34,7 +34,9 @@ public class GarageConfiguration {
 			.withEnv("GARAGE_RPC_SECRET", "0".repeat(64))
 			.withEnv("GARAGE_ADMIN_TOKEN", TOKEN)
 			.withCopyFileToContainer(MountableFile.forHostPath("../infra/garage/garage.toml"), "/etc/garage.toml")
-			.waitingFor(Wait.forListeningPorts(3903));
+			.waitingFor(Wait.forHttp("/v2/GetClusterHealth")
+				.forPort(3903)
+				.withHeader("Authorization", "Bearer " + TOKEN));
 		garage.start();
 		String admin = "http://%s:%d".formatted(garage.getHost(), garage.getMappedPort(3903));
 		String node = JsonPath.read(call(admin + "/v2/GetClusterStatus", null), "$.nodes[0].id");
