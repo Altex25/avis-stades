@@ -21,25 +21,22 @@ import { LoadStatus } from '../reviews/load-status';
 import { ReportReason } from '../reviews/review-api';
 import {
   REASON_ORDER,
-  criterionLabel,
   dayText,
-  euros,
   instantText,
-  ratingText,
   reasonLabel,
   remainingText,
-  transportLabel,
 } from '../reviews/review-labels';
-import { ReviewPhotos } from '../reviews/review-photos';
 import { StepError, visibleError } from '../reviews/review-steps';
 import { ShellNotice } from '../shell/shell-notice';
+import { Session } from '../account/session';
 import { DecisionEntry } from './decision-entry';
-import { DecisionOutcome, ModerationApi, ReviewFile } from './moderation-api';
+import { ModeratorOutcome, ModerationApi, ReviewFile } from './moderation-api';
 import { reasonsText } from './moderation-labels';
+import { ReviewContent } from './review-content';
 
 const LONGEST_STATEMENT = 1000;
 
-const CONFIRMATIONS: Record<DecisionOutcome, string> = {
+const CONFIRMATIONS: Record<ModeratorOutcome, string> = {
   KEPT: "L'avis reste en ligne. Les personnes qui l'ont signalé sont prévenues.",
   HIDDEN: "L'avis est masqué. Son auteur et les personnes qui l'ont signalé sont prévenus.",
   RESTORED: "L'avis est de nouveau en ligne. Son auteur est prévenu.",
@@ -77,13 +74,14 @@ function fieldError(name: string, code: string): { kind: string; message: string
  */
 @Component({
   selector: 'app-moderated-review',
-  imports: [DecisionEntry, ErrorSummary, FormField, LoadStatus, ReviewPhotos, RouterLink],
+  imports: [DecisionEntry, ErrorSummary, FormField, LoadStatus, ReviewContent, RouterLink],
   templateUrl: './moderated-review.html',
 })
 export class ModeratedReview implements OnInit {
   readonly reviewId = input.required<string>();
 
   private readonly api = inject(ModerationApi);
+  private readonly session = inject(Session);
   private readonly notice = inject(ShellNotice);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -97,13 +95,10 @@ export class ModeratedReview implements OnInit {
   protected readonly refusals = REFUSALS;
   protected readonly reasonLabel = reasonLabel;
   protected readonly reasonsText = reasonsText;
-  protected readonly criterionLabel = criterionLabel;
-  protected readonly transportLabel = transportLabel;
-  protected readonly ratingText = ratingText;
   protected readonly dayText = dayText;
   protected readonly instantText = instantText;
-  protected readonly euros = euros;
 
+  protected readonly administrator = computed(() => this.session.user()?.role === 'ADMIN');
   protected readonly file = signal<ReviewFile | null>(null);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -113,7 +108,7 @@ export class ModeratedReview implements OnInit {
   protected readonly errors = signal<StepError[]>([]);
 
   /** Decision being attempted: it tells what is mandatory. */
-  private readonly attempt = signal<DecisionOutcome | null>(null);
+  private readonly attempt = signal<ModeratorOutcome | null>(null);
   private readonly model = signal<{ ground: ReportReason | ''; statement: string }>({
     ground: '',
     statement: '',
@@ -169,7 +164,7 @@ export class ModeratedReview implements OnInit {
   /**
    * Sends a decision, then returns to the queue. A moderator who has left meanwhile stays where they went.
    */
-  protected async decide(outcome: DecisionOutcome): Promise<void> {
+  protected async decide(outcome: ModeratorOutcome): Promise<void> {
     const file = this.file();
     if (!file || this.fields().submitting()) {
       return;

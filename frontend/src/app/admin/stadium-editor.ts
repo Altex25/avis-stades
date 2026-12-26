@@ -12,7 +12,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { fieldErrors, generalErrorMessage } from '../account/api-errors';
@@ -22,7 +21,7 @@ import { ConfirmDialog } from '../shell/confirm-dialog';
 import { Leavable } from '../shell/leave-guard';
 import { LICENCE_LABELS } from '../stadiums/photo-credit';
 import { PhotoFraming, PhotoLicence } from '../stadiums/stadium-api';
-import { AdminApi, AdminStadium, StadiumPhotoCredit, problemCode } from './admin-api';
+import { AdminApi, AdminStadium, StadiumPhotoCredit, problemCode, refusalText } from './admin-api';
 import { BannerPreview } from './banner-preview';
 import { REFUSAL_CODES, changeText, photoErrorText } from './stadium-labels';
 
@@ -243,7 +242,7 @@ export class StadiumEditor implements Leavable {
         this.showErrors();
       } else {
         this.announce(
-          this.failure(
+          refusalText(
             error,
             "La photo n'a pas pu être enregistrée. Votre saisie est conservée : réessayez dans quelques instants.",
           ),
@@ -266,7 +265,7 @@ export class StadiumEditor implements Leavable {
       this.announce('La photo est retirée.');
     } catch (error) {
       this.announce(
-        this.failure(error, "La photo n'a pas pu être retirée. Réessayez dans quelques instants."),
+        refusalText(error, "La photo n'a pas pu être retirée. Réessayez dans quelques instants."),
         true,
       );
     } finally {
@@ -316,18 +315,6 @@ export class StadiumEditor implements Leavable {
     return Object.fromEntries(
       Object.entries(codes).map(([field, code]) => [field, photoErrorText(field, code)]),
     );
-  }
-
-  /** What to do about a refusal, or the general failure of this action. */
-  private failure(error: unknown, general: string): string {
-    switch (error instanceof HttpErrorResponse ? error.status : 0) {
-      case 403:
-        return 'Votre session a expiré ou a perdu ses droits. Votre saisie est conservée : connectez-vous dans un nouvel onglet, puis réessayez.';
-      case 401:
-        return 'Votre code est à confirmer de nouveau. Votre saisie est conservée : ouvrez « Administration » dans un nouvel onglet, saisissez le code, puis réessayez.';
-      default:
-        return general;
-    }
   }
 
   private showErrors(): void {

@@ -39,6 +39,11 @@ public interface ReviewModeration {
 	boolean restore(UUID reviewId);
 
 	/**
+	 * Erases a review for good with its photos, whatever its status, within the transaction of the caller.
+	 */
+	void erase(UUID reviewId);
+
+	/**
 	 * Review as a moderator reads it.
 	 *
 	 * @param content the review as everyone reads it when it is published

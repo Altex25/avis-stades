@@ -22,9 +22,9 @@ import fr.nomadesduballon.avisstades.users.AccountDeleted;
 import fr.nomadesduballon.avisstades.users.AccountPseudos;
 
 /**
- * Erases reviews with their ratings, costs, photos and departure city: the one that its author no longer wants, and
- * those of deleted accounts, as soon as the deletion is announced, and at startup and each night for the reviews left
- * without account, because an event whose handling failed is not sent again.
+ * Erases reviews with their ratings, costs, photos and departure city: the one that its author or an administrator
+ * deletes, and those of deleted accounts, as soon as the deletion is announced, and at startup and each night for the
+ * reviews left without account, because an event whose handling failed is not sent again.
  */
 @Component
 class ReviewErasure {
@@ -106,7 +106,10 @@ class ReviewErasure {
 		return own;
 	}
 
-	private void erase(Collection<UUID> reviews) {
+	/**
+	 * Erases these reviews and announces each of them, within the transaction of the caller.
+	 */
+	void erase(Collection<UUID> reviews) {
 		photos.discardThoseOf(reviews);
 		jdbc.sql("DELETE FROM review WHERE id IN (:ids) RETURNING id, stadium_id")
 			.param("ids", reviews)

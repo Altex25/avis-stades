@@ -3,8 +3,11 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ReportReason, Review } from '../reviews/review-api';
 
-/** What a moderator decides: the review stays, disappears, or comes back. */
-export type DecisionOutcome = 'KEPT' | 'HIDDEN' | 'RESTORED';
+/** What the team decides about a review. */
+export type DecisionOutcome = 'KEPT' | 'HIDDEN' | 'RESTORED' | 'DELETED';
+
+/** What a moderator may decide: only administrators delete a review, from their own space. */
+export type ModeratorOutcome = Exclude<DecisionOutcome, 'DELETED'>;
 
 export interface ReasonCount {
   reason: ReportReason;
@@ -60,7 +63,7 @@ export interface ReviewFile {
 
 /** Decision to send; `pendingReports` and `lastDecision` tell the server what the moderator has read. */
 export interface NewDecision {
-  outcome: DecisionOutcome;
+  outcome: ModeratorOutcome;
   ground?: ReportReason;
   statement?: string;
   pendingReports: number;

@@ -59,7 +59,7 @@
             </details>
           }
           @if (reportable(review)) {
-            <p class="mt-3">
+            <p class="mt-3 flex flex-wrap gap-2">
               <a
                 [routerLink]="['/stades', slug(), 'avis', review.id, 'signalement']"
                 class="btn-secondary"
@@ -67,6 +67,17 @@
                   l'avis {{ review.author ? 'de ' + review.author : "d'un compte supprimé" }}</span
                 ></a
               >
+              @if (deletable(review)) {
+                <a
+                  [routerLink]="['/administration', 'avis', review.id, 'suppression']"
+                  class="btn-secondary"
+                  >Supprimer<span class="sr-only">
+                    l'avis
+                    {{ review.author ? 'de ' + review.author : "d'un compte supprimé" }}, visite du
+                    {{ dayText(review.visitedOn) }}</span
+                  ></a
+                >
+              }
             </p>
           }
         </li>

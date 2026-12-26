@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AccountRoleForm } from '../admin/account-role-form';
+import { ReviewRemoval } from '../admin/review-removal';
 import { RoleManagement } from '../admin/role-management';
 import { StadiumEditor } from '../admin/stadium-editor';
 import { StadiumList } from '../admin/stadium-list';
@@ -32,6 +33,12 @@ export const administrationRoutes: Routes = [
     children: [
       { path: '', component: RoleManagement, title: 'Administration' },
       { path: 'comptes/:id', component: AccountRoleForm, title: 'Rôle du compte' },
+      {
+        path: 'avis/:reviewId/suppression',
+        component: ReviewRemoval,
+        title: 'Supprimer un avis',
+        canDeactivate: [leaveGuard],
+      },
       { path: 'stades', component: StadiumList, title: 'Stades' },
       {
         path: 'stades/:slug',

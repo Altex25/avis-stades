@@ -133,12 +133,12 @@ describe('StadiumReviews', () => {
   describe('reporting', () => {
     const reports = () => Array.from(page.querySelectorAll('a')).map((link) => text(link));
 
-    async function signIn(pseudo: string | null) {
+    async function signIn(pseudo: string | null, role = 'MEMBER') {
       const loading = TestBed.inject(Session).load();
       http
         .expectOne('api/session')
         .flush(
-          pseudo && { pseudo, role: 'MEMBER', secondFactor: false },
+          pseudo && { pseudo, role, secondFactor: false },
           pseudo ? {} : { status: 204, statusText: 'No Content' },
         );
       await loading;
@@ -162,6 +162,22 @@ describe('StadiumReviews', () => {
       const link = page.querySelector('a')!;
       expect(link.getAttribute('href')).toBe('/stades/san-siro/avis/1/signalement');
       expect(link.classList).toContain('btn-secondary');
+    });
+
+    it('offers the deletion to administrators only', async () => {
+      await answer([review('1', { author: 'ogcn_06' }), review('2', { author: 'Karim' })]);
+      await signIn('Sophie', 'MODERATOR');
+      expect(reports().join()).not.toContain('Supprimer');
+
+      await signIn('karim', 'ADMIN');
+
+      expect(reports()).toEqual([
+        "Signaler l'avis de ogcn_06",
+        "Supprimer l'avis de ogcn_06, visite du 9 novembre 2026",
+      ]);
+      expect(page.querySelectorAll('a')[1].getAttribute('href')).toBe(
+        '/administration/avis/1/suppression',
+      );
     });
 
     it('offers it to a visitor too', async () => {

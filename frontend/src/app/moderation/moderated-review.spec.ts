@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Session } from '../account/session';
 import { ShellNotice } from '../shell/shell-notice';
 import { ReviewFile } from './moderation-api';
 import { ModeratedReview } from './moderated-review';
@@ -421,5 +422,19 @@ describe('ModeratedReview', () => {
     reading().flush(file());
     await settle();
     expect(document.activeElement).toBe(page.querySelector('h2'));
+  });
+
+  it.each([
+    ['ADMIN', false, true],
+    ['ADMIN', true, false],
+    ['MODERATOR', false, false],
+  ])('offers the deletion to administrators (%s, own: %s)', async (role, own, offered) => {
+    const loading = TestBed.inject(Session).load();
+    http.expectOne('api/session').flush({ pseudo: 'Karim', role, secondFactor: true });
+    await loading;
+    await open(file({ own }));
+
+    const link = page.querySelector('a[href="/administration/avis/r1/suppression"]');
+    expect(text(link)).toBe(offered ? 'Supprimer définitivement…' : undefined);
   });
 });

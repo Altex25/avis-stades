@@ -1,7 +1,7 @@
 package fr.nomadesduballon.avisstades.moderation;
 
 /**
- * What a moderator decides about a review.
+ * What the team decides about a review.
  */
 public enum DecisionOutcome {
 
@@ -12,6 +12,9 @@ public enum DecisionOutcome {
 	HIDDEN,
 
 	/** A hidden review is published again. */
-	RESTORED
+	RESTORED,
+
+	/** An administrator erases the review for good. Moderators cannot decide it. */
+	DELETED
 
 }
