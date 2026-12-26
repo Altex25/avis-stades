@@ -2,7 +2,9 @@ package fr.nomadesduballon.avisstades.reviews;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -26,6 +28,8 @@ class NewReviewBuilder {
 	private String departureCity;
 
 	private String comment;
+
+	private final List<PhotoSubmission> photos = new ArrayList<>();
 
 	private NewReviewBuilder() {
 		for (Criterion criterion : Criterion.values()) {
@@ -88,8 +92,20 @@ class NewReviewBuilder {
 		return this;
 	}
 
+	/**
+	 * Adds a photo, decorative when its description is null.
+	 */
+	NewReviewBuilder withPhoto(String description) {
+		return withPhoto(description, description == null);
+	}
+
+	NewReviewBuilder withPhoto(String description, boolean decorative) {
+		photos.add(new PhotoSubmission(description, decorative));
+		return this;
+	}
+
 	ReviewSubmission submission() {
-		return new ReviewSubmission(id, visitedOn, ratings, costs, transport, departureCity, comment);
+		return new ReviewSubmission(id, visitedOn, ratings, costs, transport, departureCity, comment, photos);
 	}
 
 	NewReview build() {

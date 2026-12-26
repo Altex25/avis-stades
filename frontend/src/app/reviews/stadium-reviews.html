@@ -32,6 +32,10 @@
               [textContent]="review.comment"
             ></p>
           }
+          <app-review-photos
+            [photos]="review.photos"
+            [fullPath]="'api/stadiums/' + stadiumId() + '/reviews/' + review.id + '/photos'"
+          />
           @if (review.totalCost !== null) {
             <p class="mt-2 text-sm text-slate-700">Déplacement : {{ euros(review.totalCost) }}</p>
           }

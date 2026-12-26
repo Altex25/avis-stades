@@ -25,6 +25,7 @@ describe('StadiumReviews', () => {
     transport: null,
     comment: 'Belle ambiance.',
     demo: false,
+    photos: [],
     ...changes,
   });
 
@@ -91,6 +92,16 @@ describe('StadiumReviews', () => {
     expect(third).not.toContain('Déplacement');
     expect(items()[2].querySelector('[data-comment]')).toBeNull();
     expect(button()).toBeNull();
+  });
+
+  it('shows the photos of a review', async () => {
+    const photo = { id: 'p1', description: 'La tribune', width: 8, height: 6, thumbnail: null };
+    await answer([review('1', { photos: [photo] }), review('2')]);
+
+    expect(page.querySelectorAll('app-review-photos li')).toHaveLength(1);
+    expect(items()[0].querySelector('button')!.getAttribute('aria-label')).toBe(
+      'Agrandir la photo 1 : La tribune',
+    );
   });
 
   it('details the ratings on demand', async () => {

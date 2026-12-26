@@ -1,5 +1,5 @@
 import { WritableSignal } from '@angular/core';
-import { FieldTree, form, required, validate } from '@angular/forms/signals';
+import { FieldTree, applyEach, form, required, validate } from '@angular/forms/signals';
 import { CostType, Criterion, NewReview, TransportMode } from './review-api';
 import { COST_ORDER, CRITERION_ORDER } from './review-labels';
 
@@ -14,15 +14,26 @@ export interface ReviewDraft {
   costs: Record<CostType, string>;
   ratings: Record<Criterion, RatingAnswer>;
   comment: string;
+  photos: PhotoDraft[];
+}
+
+/** What the author says about a photo; the photo itself is kept apart, under the same identifier. */
+export interface PhotoDraft {
+  id: string;
+  description: string;
+  decorative: boolean;
 }
 
 export type ReviewFields = FieldTree<ReviewDraft>;
 
 export const EARLIEST_VISIT = '2000-01-01';
 export const LONGEST_COMMENT = 2000;
+export const LONGEST_DESCRIPTION = 150;
+export const MOST_PHOTOS = 3;
 const LONGEST_CITY = 100;
 const HIGHEST_AMOUNT = 10_000;
 const REFUSED = 'Cette valeur a été refusée, vérifiez-la et réessayez.';
+const PHOTO_REFUSED = 'Cette photo a été refusée. Retirez-la ou choisissez-en une autre.';
 const RATING_REQUIRED = 'Choisissez une note de 1 à 5.';
 
 /** Message of each error of a field; for ratings and costs, the name stands for every criterion or item. */
@@ -40,6 +51,10 @@ const MESSAGES: Record<string, string> = {
   'ratings.:required': RATING_REQUIRED,
   'ratings.:invalid': RATING_REQUIRED,
   'comment:too-long': 'Le commentaire ne peut pas dépasser 2 000 caractères.',
+  'photos.:required': "Décrivez la photo, ou indiquez qu'elle est décorative.",
+  'photos.:too-long': 'La description ne peut pas dépasser 150 caractères.',
+  'photos.:invalid': PHOTO_REFUSED,
+  'photos.:too-large': PHOTO_REFUSED,
 };
 
 const DAY_IN_PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
@@ -59,6 +74,7 @@ export function emptyDraft(): ReviewDraft {
       REDUCED_MOBILITY: '',
     },
     comment: '',
+    photos: [],
   };
 }
 
@@ -130,6 +146,11 @@ export function toSubmission(id: string, draft: ReviewDraft): NewReview {
     ...(draft.transport && { transport: draft.transport }),
     ...(departureCity && { departureCity }),
     ...(comment && { comment }),
+    ...(draft.photos.length > 0 && {
+      photos: draft.photos.map(({ description, decorative }) =>
+        decorative ? { decorative } : { description: description.trim() },
+      ),
+    }),
   };
 }
 
@@ -184,5 +205,17 @@ export function reviewFields(draft: WritableSignal<ReviewDraft>): ReviewFields {
     validate(path.comment, ({ value }) =>
       value().trim().length > LONGEST_COMMENT ? fieldError('comment', 'too-long') : null,
     );
+    applyEach(path.photos, (photo) => {
+      validate(photo.description, ({ value, valueOf }) => {
+        if (valueOf(photo.decorative)) {
+          return null;
+        }
+        const length = value().trim().length;
+        if (length === 0) {
+          return fieldError('photos.', 'required');
+        }
+        return length > LONGEST_DESCRIPTION ? fieldError('photos.', 'too-long') : null;
+      });
+    });
   });
 }

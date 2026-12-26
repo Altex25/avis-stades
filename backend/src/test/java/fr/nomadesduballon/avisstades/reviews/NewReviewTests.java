@@ -3,6 +3,7 @@ package fr.nomadesduballon.avisstades.reviews;
 import static fr.nomadesduballon.avisstades.reviews.NewReviewBuilder.TODAY;
 import static fr.nomadesduballon.avisstades.reviews.NewReviewBuilder.aReview;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.math.BigDecimal;
@@ -205,6 +206,30 @@ class NewReviewTests {
 
 	private static Map<CostType, BigDecimal> amounts(String transport, String food) {
 		return Map.of(CostType.TRANSPORT, new BigDecimal(transport), CostType.FOOD, new BigDecimal(food));
+	}
+
+	@Test
+	void requiresADescriptionOrDecorative() {
+		assertThat(aReview().withPhoto(" Tribune visiteurs ").withPhoto("ignorée", true).build().photos())
+			.containsExactly(new NewReview.Caption("Tribune visiteurs"), new NewReview.Caption(null));
+		assertThatExceptionOfType(InvalidReviewException.class)
+			.isThrownBy(() -> aReview().withPhoto("Tribune").withPhoto("  ", false).build())
+			.satisfies(refused -> assertThat(refused.errors()).containsExactly(new FieldError("photos.1", "required")));
+	}
+
+	@Test
+	void limitsDescriptions() {
+		assertThat(aReview().withPhoto("a".repeat(150)).build().photos()).hasSize(1);
+		assertThatExceptionOfType(InvalidReviewException.class)
+			.isThrownBy(() -> aReview().withPhoto("a".repeat(151)).build())
+			.satisfies(refused -> assertThat(refused.errors()).containsExactly(new FieldError("photos.0", "too-long")));
+	}
+
+	@Test
+	void refusesMoreThanThreePhotos() {
+		assertThatExceptionOfType(InvalidReviewException.class)
+			.isThrownBy(() -> aReview().withPhoto("1").withPhoto("2").withPhoto("3").withPhoto("4").build())
+			.satisfies(refused -> assertThat(refused.errors()).containsExactly(new FieldError("photos", "too-many")));
 	}
 
 }

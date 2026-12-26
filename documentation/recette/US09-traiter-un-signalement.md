@@ -29,6 +29,7 @@
 - Un signalement arrive pendant la lecture : même message, et le nouveau motif apparaît.
 - Un collègue garde l'avis, puis un nouveau signalement arrive : même message, bien que le nombre de signalements soit le même.
 - Sophie ne peut pas décider de son propre avis et n'y lit pas les précisions des signalements.
+- Un avis avec photos (US10, #19) : elles se voient sur sa page, même quand il est masqué.
 - À 8 h, si un avis attend, chaque membre de l'équipe reçoit l'alerte ; sinon, rien.
 - Le journal technique ne contient aucune motivation.
 - Sur téléphone et à 320 px de large, rien ne défile horizontalement.

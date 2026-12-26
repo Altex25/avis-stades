@@ -21,7 +21,7 @@ import fr.nomadesduballon.avisstades.users.AccountDeleted;
 import fr.nomadesduballon.avisstades.users.AccountPseudos;
 
 /**
- * Erases the reviews of deleted accounts, with their ratings, costs and departure city: as soon as the deletion is
+ * Erases the reviews of deleted accounts, with their ratings, costs, photos and departure city: as soon as the deletion is
  * announced, and at startup and each night for the reviews left without account, because an event whose handling
  * failed is not sent again.
  */
@@ -34,14 +34,17 @@ class ReviewErasure {
 
 	private final AccountPseudos accounts;
 
+	private final ReviewPhotos photos;
+
 	private final ApplicationEventPublisher events;
 
 	private final TransactionTemplate transaction;
 
-	ReviewErasure(JdbcClient jdbc, AccountPseudos accounts, ApplicationEventPublisher events,
+	ReviewErasure(JdbcClient jdbc, AccountPseudos accounts, ReviewPhotos photos, ApplicationEventPublisher events,
 			PlatformTransactionManager transactionManager) {
 		this.jdbc = jdbc;
 		this.accounts = accounts;
+		this.photos = photos;
 		this.events = events;
 		this.transaction = new TransactionTemplate(transactionManager);
 	}
@@ -69,6 +72,7 @@ class ReviewErasure {
 	 */
 	void eraseReviewsOf(UUID author) {
 		transaction.executeWithoutResult(status -> {
+			photos.discardThoseOf(author);
 			List<ReviewDeleted> erased = jdbc.sql("DELETE FROM review WHERE author_id = :author RETURNING id, stadium_id")
 				.param("author", author)
 				.query((line, index) -> new ReviewDeleted(line.getObject("id", UUID.class),

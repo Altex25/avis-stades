@@ -15,7 +15,7 @@ export const STEPS: StepDescription[] = [
   { id: 'visite', name: 'Visite', heading: 'Quand y êtes-vous allé ?' },
   { id: 'couts', name: 'Coûts', heading: 'Combien avez-vous dépensé ?' },
   { id: 'notes', name: 'Notes', heading: "Comment s'est passée votre visite ?" },
-  { id: 'commentaire', name: 'Commentaire', heading: 'Racontez votre visite' },
+  { id: 'commentaire', name: 'Commentaire et photos', heading: 'Racontez votre visite' },
   { id: 'relecture', name: 'Relecture', heading: 'Relisez votre avis' },
 ];
 
@@ -60,7 +60,21 @@ export function fieldsOf(step: Step, fields: ReviewFields): StepField[] {
         ),
       );
     case 'commentaire':
-      return [field('comment', 'Commentaire', 'comment', fields.comment)];
+      return [
+        field('comment', 'Commentaire', 'comment', fields.comment),
+        field('photos', 'Photos', 'add-photos', fields.photos),
+        ...fields
+          .photos()
+          .value()
+          .map(({ id, decorative }, index) =>
+            field(
+              `photos.${index}`,
+              `Photo ${index + 1}`,
+              `photo-${decorative ? 'decorative' : 'description'}-${id}`,
+              fields.photos[index].description,
+            ),
+          ),
+      ];
     case 'relecture':
       return [];
   }

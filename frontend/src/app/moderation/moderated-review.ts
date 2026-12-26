@@ -30,6 +30,7 @@ import {
   remainingText,
   transportLabel,
 } from '../reviews/review-labels';
+import { ReviewPhotos } from '../reviews/review-photos';
 import { StepError, visibleError } from '../reviews/review-steps';
 import { ShellNotice } from '../shell/shell-notice';
 import { DecisionEntry } from './decision-entry';
@@ -76,7 +77,7 @@ function fieldError(name: string, code: string): { kind: string; message: string
  */
 @Component({
   selector: 'app-moderated-review',
-  imports: [DecisionEntry, ErrorSummary, FormField, LoadStatus, RouterLink],
+  imports: [DecisionEntry, ErrorSummary, FormField, LoadStatus, ReviewPhotos, RouterLink],
   templateUrl: './moderated-review.html',
 })
 export class ModeratedReview implements OnInit {

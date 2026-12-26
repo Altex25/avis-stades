@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -29,6 +31,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -36,6 +39,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import fr.nomadesduballon.avisstades.RealCsrfToken;
 import fr.nomadesduballon.avisstades.TestcontainersConfiguration;
+import fr.nomadesduballon.avisstades.photos.JpegSamples;
 
 /**
  * Submission of a review by a signed-in account, from the request to the database.
@@ -202,6 +206,26 @@ class ReviewSubmissionTests {
 
 		assertThat(send(author, lens, valid(UUID.randomUUID(), "2026-10-20"))).hasStatus(HttpStatus.TOO_MANY_REQUESTS)
 			.hasHeader("Retry-After", "3600");
+	}
+
+	@Test
+	void refusesOnlyPhotosWithoutStorage() {
+		MvcTestResult refused = mvc.post()
+			.multipart()
+			.uri("/api/stadiums/{id}/reviews", lens)
+			.file(new MockMultipartFile("review", "", MediaType.APPLICATION_JSON_VALUE,
+					with(valid(UUID.randomUUID(), "2026-11-09"), "\"photos\":[{\"decorative\":true}]")
+						.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("photos", JpegSamples.jpeg(20, 20)))
+			.with(user(author.toString()).roles("MEMBER"))
+			.with(RealCsrfToken.from(mvc))
+			.exchange();
+
+		assertThat(refused).hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+			.bodyJson()
+			.isLenientlyEqualTo("{\"code\":\"photos-unavailable\"}");
+		assertThat(reviewCount()).isZero();
+		assertThat(send(author, lens, valid(UUID.randomUUID(), "2026-11-09"))).hasStatus(HttpStatus.CREATED);
 	}
 
 	@Test

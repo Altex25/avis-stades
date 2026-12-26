@@ -15,6 +15,7 @@ import { Session } from '../account/session';
 import { routes } from '../app.routes';
 import { PageTitleStrategy } from '../shell/page-title-strategy';
 import { ShellNotice } from '../shell/shell-notice';
+import { PhotoRefusal, PhotoShrinker } from './photo-shrinker';
 import { RecentPublication } from './recent-publication';
 
 describe('ReviewForm', () => {
@@ -22,6 +23,7 @@ describe('ReviewForm', () => {
   let harness: RouterTestingHarness;
   let page: HTMLElement;
 
+  const shrink = vi.fn<(file: File) => Promise<Blob>>();
   const FORM = '/stades/stade-bollaert-delelis/avis';
   const bollaert = {
     id: 's1',
@@ -58,10 +60,18 @@ describe('ReviewForm', () => {
           withRouterConfig({ canceledNavigationResolution: 'computed' }),
         ),
         provideLocationMocks(),
+        { provide: PhotoShrinker, useValue: { shrink: (file: File) => shrink(file) } },
         { provide: TitleStrategy, useClass: PageTitleStrategy },
       ],
     });
     http = TestBed.inject(HttpTestingController);
+    shrink.mockReset();
+    shrink.mockImplementation(async (file: File) => {
+      const reduced = new Blob([`reduced ${file.name}`], { type: 'image/jpeg' });
+      return Object.assign(reduced, { origin: file.name });
+    });
+    URL.createObjectURL = vi.fn((blob) => `blob:${(blob as unknown as { origin: string }).origin}`);
+    URL.revokeObjectURL = vi.fn();
   });
 
   afterEach(() => {
@@ -180,13 +190,242 @@ describe('ReviewForm', () => {
       : null;
   };
 
+  const photo = (name = 'tribune.jpg', type = 'image/jpeg') => new File(['x'], name, { type });
+  const groups = () => Array.from(page.querySelectorAll<HTMLElement>('fieldset[data-photo]'));
+  const status = () => text(page.querySelector('app-photos-field [role=status]'));
+
+  async function choose(...files: File[]) {
+    const picker = page.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(picker, 'files', { value: files, configurable: true });
+    picker.dispatchEvent(new Event('change'));
+    await settle();
+  }
+
+  function caption(position: number, description: string) {
+    type(groups()[position].querySelector('input[type=text]')!.id, description);
+  }
+
+  it('adds photos and announces them', async () => {
+    await open();
+    await toComment();
+    expect(button('Ajouter des photos')).toBeDefined();
+
+    await choose(photo());
+    expect(status()).toBe('1 photo ajoutée.');
+    expect(groups().map((group) => text(group.querySelector('legend')))).toEqual(['Photo 1']);
+    expect(groups()[0].querySelector('img')!.getAttribute('src')).toBe('blob:tribune.jpg');
+    expect(document.activeElement).toBe(groups()[0].querySelector('input[type=text]'));
+
+    await choose(photo('a.png', 'image/png'), photo('b.webp', 'image/webp'));
+    expect(status()).toBe('2 photos ajoutées.');
+    expect(groups()).toHaveLength(3);
+    expect(text(page)).toContain('Vous avez ajouté 3 photos, le maximum.');
+    expect(button('Ajouter des photos')).toBeUndefined();
+  });
+
+  it('stops at three photos', async () => {
+    await open();
+    await toComment();
+    await choose(photo('1.jpg'), photo('2.jpg'), photo('3.jpg'), photo('4.jpg'));
+
+    expect(groups()).toHaveLength(3);
+    expect(text(page.querySelector('app-photos-field [role=alert]'))).toBe(
+      "Vous pouvez ajouter 3 photos au maximum : les suivantes n'ont pas été prises.",
+    );
+  });
+
+  it.each([
+    [
+      'wrong-type',
+      "note.pdf : ce format n'est pas accepté. Choisissez une photo JPEG, PNG ou WebP.",
+    ],
+    ['too-heavy', 'note.pdf : cette photo dépasse 10 Mo.'],
+    ['unreadable', "note.pdf : ce fichier n'est pas une image lisible."],
+  ])('refuses a file with its reason: %s', async (reason, message) => {
+    await open();
+    await toComment();
+    shrink.mockRejectedValueOnce(new PhotoRefusal(reason as 'unreadable'));
+    await choose(photo('note.pdf'), photo('tribune.jpg'));
+
+    expect(text(page.querySelector('app-photos-field [role=alert]'))).toBe(message);
+    expect(groups()).toHaveLength(1);
+  });
+
+  it('asks for a description unless the photo is decorative', async () => {
+    await open();
+    await toComment();
+    await choose(photo(), photo('b.jpg'));
+    caption(0, 'a'.repeat(151));
+    await click('Continuer');
+
+    expect(summaryErrors()).toEqual([
+      'Photo 1 : La description ne peut pas dépasser 150 caractères.',
+      "Photo 2 : Décrivez la photo, ou indiquez qu'elle est décorative.",
+    ]);
+    page.querySelectorAll<HTMLAnchorElement>('section.error-summary a')[1].click();
+    const field = groups()[1].querySelector<HTMLInputElement>('input[type=text]')!;
+    expect(document.activeElement).toBe(field);
+    expect(messageOf(field.id)).toBe("Décrivez la photo, ou indiquez qu'elle est décorative.");
+
+    caption(0, 'La tribune visiteurs');
+    groups()[1].querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await click('Continuer');
+    expect(text(heading())).toBe('Relisez votre avis');
+    expect(
+      Array.from(page.querySelectorAll('[data-photo-line]')).map((line) => text(line)),
+    ).toEqual(['La tribune visiteurs', 'Décorative']);
+    expect(page.querySelector('[data-photo-line] img')!.getAttribute('src')).toBe(
+      'blob:tribune.jpg',
+    );
+  });
+
+  it('waits for the photos being prepared', async () => {
+    await open();
+    await toComment();
+    let ready: (photo: Blob) => void = () => undefined;
+    shrink.mockReturnValueOnce(new Promise((resolve) => (ready = resolve)));
+    await choose(photo('lente.jpg'));
+    expect(status()).toBe('Préparation des photos…');
+
+    await click('Continuer');
+    expect(text(heading())).toBe('Racontez votre visite');
+    expect(status()).toBe('Préparation des photos en cours, patientez.');
+    await click('Retour');
+    expect(text(heading())).toBe('Racontez votre visite');
+    await choose(photo('autre.jpg'));
+
+    ready(Object.assign(new Blob(['x']), { origin: 'lente.jpg' }));
+    await settle();
+    expect(groups()).toHaveLength(1);
+    expect(status()).toBe('1 photo ajoutée.');
+  });
+
+  it('forgets a photo prepared after the form is left', async () => {
+    await open();
+    await toComment();
+    let ready: (photo: Blob) => void = () => undefined;
+    shrink.mockReturnValueOnce(new Promise((resolve) => (ready = resolve)));
+    await choose(photo('lente.jpg'));
+    harness.fixture.destroy();
+
+    ready(Object.assign(new Blob(['x']), { origin: 'lente.jpg' }));
+    await pause();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('gives the name of each file', async () => {
+    await open();
+    await toComment();
+    await choose(photo('tribune nord.jpg'));
+
+    const description = byId(groups()[0].getAttribute('aria-describedby')!);
+    expect(text(description)).toBe('Fichier : tribune nord.jpg');
+  });
+
+  it('moves the focus after a photo is removed', async () => {
+    await open();
+    await toComment();
+    await choose(photo(), photo('b.jpg'));
+
+    await click('Retirer la photo 1');
+    expect(groups()).toHaveLength(1);
+    expect(document.activeElement).toBe(groups()[0]);
+    expect(groups()[0].querySelector('img')!.getAttribute('src')).toBe('blob:b.jpg');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:tribune.jpg');
+
+    await click('Retirer la photo 1');
+    expect(document.activeElement).toBe(button('Ajouter des photos'));
+  });
+
+  it('keeps the photos from one step to another', async () => {
+    await open();
+    await toComment();
+    await choose(photo());
+    caption(0, 'La tribune');
+    await click('Retour');
+    await click('Continuer');
+
+    expect(groups()).toHaveLength(1);
+    expect(groups()[0].querySelector<HTMLInputElement>('input[type=text]')!.value).toBe(
+      'La tribune',
+    );
+  });
+
+  async function toSummaryWithPhotos() {
+    await toComment();
+    await choose(photo(), photo('b.jpg'));
+    caption(0, ' La tribune ');
+    groups()[1].querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await click('Continuer');
+  }
+
+  async function publishing() {
+    button('Publier mon avis')?.click();
+    button('Réessayer')?.click();
+    await pause();
+    http.expectOne('api/session').flush({ pseudo: 'Marc62', role: 'MEMBER', secondFactor: false });
+    await pause();
+    return http.expectOne({ method: 'POST', url: 'api/stadiums/s1/reviews' });
+  }
+
+  it('sends the photos with the review, and again after a failure', async () => {
+    await open();
+    await toSummaryWithPhotos();
+
+    const first = await publishing();
+    const body = first.request.body as FormData;
+    expect(JSON.parse(await (body.get('review') as Blob).text()).photos).toEqual([
+      { description: 'La tribune' },
+      { decorative: true },
+    ]);
+    expect(await Promise.all(body.getAll('photos').map((file) => (file as Blob).text()))).toEqual([
+      'reduced tribune.jpg',
+      'reduced b.jpg',
+    ]);
+    first.flush({ code: 'photos-unavailable' }, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    expect(text(page.querySelector('[data-refusal]'))).toBe(
+      "Vos photos n'ont pas pu être envoyées, votre avis n'est donc pas publié. Votre saisie est conservée : réessayez dans quelques instants, ou retirez les photos.",
+    );
+
+    const second = await publishing();
+    expect((second.request.body as FormData).getAll('photos')).toHaveLength(2);
+    second.flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    expect(text(page.querySelector('[data-refusal]'))).toContain(
+      "Votre avis n'a pas pu être envoyé.",
+    );
+  });
+
+  it('brings back to the refused photo', async () => {
+    await open();
+    await toSummaryWithPhotos();
+    const request = await publishing();
+    request.flush(
+      { errors: [{ field: 'photos.1', code: 'invalid' }] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await settle();
+
+    expect(text(heading())).toBe('Racontez votre visite');
+    expect(summaryErrors()).toEqual([
+      'Photo 2 : Cette photo a été refusée. Retirez-la ou choisissez-en une autre.',
+    ]);
+    page.querySelector<HTMLAnchorElement>('section.error-summary a')!.click();
+    expect(document.activeElement).toBe(groups()[1].querySelector('input[type=checkbox]'));
+  });
+
   it('goes through the five steps', async () => {
     await open();
     const expected = [
       ['Quand y êtes-vous allé ?', 'Étape 1 sur 5 : Visite', 'Suivante : Coûts'],
       ['Combien avez-vous dépensé ?', 'Étape 2 sur 5 : Coûts', 'Suivante : Notes'],
-      ['Comment s’est passée votre visite ?', 'Étape 3 sur 5 : Notes', 'Suivante : Commentaire'],
-      ['Racontez votre visite', 'Étape 4 sur 5 : Commentaire', 'Suivante : Relecture'],
+      [
+        'Comment s’est passée votre visite ?',
+        'Étape 3 sur 5 : Notes',
+        'Suivante : Commentaire et photos',
+      ],
+      ['Racontez votre visite', 'Étape 4 sur 5 : Commentaire et photos', 'Suivante : Relecture'],
       ['Relisez votre avis', 'Étape 5 sur 5 : Relecture', ''],
     ].map((step) => step.map((part) => part.replace('’', "'")));
     const check = (index: number) => {
@@ -233,6 +472,7 @@ describe('ReviewForm', () => {
       'Confort : 4 sur 5',
       'Rapport qualité-prix : 4 sur 5',
       'Accessibilité PMR : Je ne sais pas',
+      'Photos : Aucune',
     ]);
     expect(page.textContent).toContain('Belle <b>ambiance</b>.');
     expect(text(page)).toContain(

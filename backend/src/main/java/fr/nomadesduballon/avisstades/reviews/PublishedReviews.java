@@ -2,6 +2,7 @@ package fr.nomadesduballon.avisstades.reviews;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -46,9 +47,12 @@ class PublishedReviews implements ReviewFigures, ReviewDirectory {
 
 	private final AccountPseudos pseudos;
 
-	PublishedReviews(JdbcClient jdbc, AccountPseudos pseudos) {
+	private final ReviewPhotos photos;
+
+	PublishedReviews(JdbcClient jdbc, AccountPseudos pseudos, ReviewPhotos photos) {
 		this.jdbc = jdbc;
 		this.pseudos = pseudos;
+		this.photos = photos;
 	}
 
 	/**
@@ -77,6 +81,14 @@ class PublishedReviews implements ReviewFigures, ReviewDirectory {
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	Optional<ReviewPage.Review> one(UUID stadiumId, UUID reviewId) {
 		return published(reviewId).filter(review -> review.stadiumId().equals(stadiumId)).map(review -> find(reviewId));
+	}
+
+	/**
+	 * Address of a whole photo of a published review of a stadium.
+	 */
+	Optional<URI> photo(UUID stadiumId, UUID reviewId, UUID photoId) {
+		return published(reviewId).filter(review -> review.stadiumId().equals(stadiumId))
+			.flatMap(review -> photos.full(reviewId, photoId));
 	}
 
 	@Override
@@ -132,9 +144,13 @@ class PublishedReviews implements ReviewFigures, ReviewDirectory {
 			return List.of();
 		}
 		Map<UUID, String> authors = pseudos.of(rows.stream().map(Row::author).distinct().toList());
-		Map<UUID, Figures> figures = figures(
-				jdbc.sql(FIGURES + "WHERE r.id IN (:ids)").param("ids", rows.stream().map(Row::id).toList()));
-		return rows.stream().map(row -> review(row, figures.get(row.id()), authors.get(row.author()))).toList();
+		List<UUID> ids = rows.stream().map(Row::id).toList();
+		Map<UUID, Figures> figures = figures(jdbc.sql(FIGURES + "WHERE r.id IN (:ids)").param("ids", ids));
+		Map<UUID, List<ReviewPage.Photo>> shown = photos.of(ids);
+		return rows.stream()
+			.map(row -> review(row, figures.get(row.id()), authors.get(row.author()),
+					shown.getOrDefault(row.id(), List.of())))
+			.toList();
 	}
 
 	@Override
@@ -165,7 +181,8 @@ class PublishedReviews implements ReviewFigures, ReviewDirectory {
 		return figures;
 	}
 
-	private static ReviewPage.Review review(Row row, Figures figures, String author) {
+	private static ReviewPage.Review review(Row row, Figures figures, String author,
+			List<ReviewPage.Photo> photos) {
 		BigDecimal rating = figures.rating();
 		return new ReviewPage.Review(row.id(), author, row.visitedOn(), row.publishedAt(),
 				rating == null ? null : rating.setScale(1, RoundingMode.HALF_UP),
@@ -174,7 +191,7 @@ class PublishedReviews implements ReviewFigures, ReviewDirectory {
 					.stream()
 					.map(rated -> new ReviewPage.Rating(rated.getKey(), rated.getValue()))
 					.toList(),
-				figures.totalCost(), row.transport(), row.comment(), row.demo());
+				figures.totalCost(), row.transport(), row.comment(), row.demo(), photos);
 	}
 
 	private static Row row(ResultSet line, int index) throws SQLException {

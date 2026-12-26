@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -26,6 +27,7 @@ import { CommentStep } from './comment-step';
 import { CostsStep } from './costs-step';
 import { ErrorSummary } from './error-summary';
 import { Leavable, LeaveDialog } from './leave-dialog';
+import { PhotoFiles } from './photo-files';
 import { RatingsStep } from './ratings-step';
 import { RecentPublication } from './recent-publication';
 import { ReviewApi } from './review-api';
@@ -43,12 +45,14 @@ import { SummaryStep } from './summary-step';
 import { VisitStep } from './visit-step';
 
 /** Why a review was not published, when no field is to blame. */
-type Refusal = 'signed-out' | 'other-account' | 'throttled' | 'unavailable';
+type Refusal = 'signed-out' | 'other-account' | 'throttled' | 'photos' | 'unavailable';
 
 const REFUSALS: Record<Exclude<Refusal, 'other-account'>, string> = {
   'signed-out':
     'Votre session a expiré. Votre saisie est conservée : connectez-vous dans un nouvel onglet, puis réessayez.',
   throttled: "Vous avez publié beaucoup d'avis en peu de temps. Réessayez dans une heure.",
+  photos:
+    "Vos photos n'ont pas pu être envoyées, votre avis n'est donc pas publié. Votre saisie est conservée : réessayez dans quelques instants, ou retirez les photos.",
   unavailable:
     "Votre avis n'a pas pu être envoyé. Votre saisie est conservée : réessayez dans quelques instants.",
 };
@@ -102,6 +106,7 @@ export class ReviewForm implements Leavable {
   protected readonly stadiumHeading = stadiumHeading;
   protected readonly draft = signal(emptyDraft());
   protected readonly fields = reviewFields(this.draft);
+  protected readonly files = new PhotoFiles();
 
   /** Steps that the author has tried to leave: all their errors are shown. */
   protected readonly attempted = signal<ReadonlySet<Step>>(new Set());
@@ -145,6 +150,7 @@ export class ReviewForm implements Leavable {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.files.close());
     let shown: Step | null = null;
     effect(() => {
       const step = this.step();
@@ -182,6 +188,9 @@ export class ReviewForm implements Leavable {
   /** Leaves the current step if it has no error; otherwise lists them and moves the focus to the list. */
   protected async proceed(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.photosAreBeingPrepared()) {
+      return;
+    }
     const step = this.step();
     this.attempted.update((steps) => new Set([...steps, step]));
     const errors = errorsOf(step, this.fields);
@@ -216,6 +225,9 @@ export class ReviewForm implements Leavable {
   }
 
   protected goBack(): void {
+    if (this.photosAreBeingPrepared()) {
+      return;
+    }
     void this.show(STEPS[this.position() - 2].id);
   }
 
@@ -227,6 +239,13 @@ export class ReviewForm implements Leavable {
 
   protected quit(slug: string): void {
     void this.router.navigate(['/stades', slug]);
+  }
+
+  private photosAreBeingPrepared(): boolean {
+    if (this.files.preparing()) {
+      this.files.progress.set('Préparation des photos en cours, patientez.');
+    }
+    return this.files.preparing();
   }
 
   private hasEntryToLose(): boolean {
@@ -249,7 +268,8 @@ export class ReviewForm implements Leavable {
             return undefined;
           }
           const review = toSubmission(this.id, this.draft());
-          ({ created } = await firstValueFrom(this.api.publish(stadium.id, review)));
+          const photos = this.draft().photos.flatMap(({ id }) => this.files.get(id)?.photo ?? []);
+          ({ created } = await firstValueFrom(this.api.publish(stadium.id, review, photos)));
           this.published.set(true);
           return undefined;
         } catch (error) {
@@ -327,6 +347,8 @@ export class ReviewForm implements Leavable {
     }
     if (status === 429) {
       this.refusal.set('throttled');
+    } else if (error instanceof HttpErrorResponse && error.error?.code === 'photos-unavailable') {
+      this.refusal.set('photos');
     } else {
       this.refusal.set(this.session.user() === null ? 'signed-out' : 'unavailable');
     }

@@ -1,5 +1,6 @@
 package fr.nomadesduballon.avisstades.moderation;
 
+import java.net.URI;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,17 @@ class ReportReading {
 				own ? open.stream().map(reason -> new ReasonDetails(reason.reason(), reason.count(), List.of())).toList()
 						: open,
 				views(past));
+	}
+
+	/**
+	 * Address of a whole photo of a review that was reported at least once.
+	 */
+	@Transactional(readOnly = true)
+	URI photo(UUID reviewId, UUID photoId) {
+		if (reports.openDetails(reviewId).isEmpty() && decisions.lastAbout(reviewId).isEmpty()) {
+			throw new UnknownReportedReviewException();
+		}
+		return reviews.photo(reviewId, photoId).orElseThrow(UnknownReportedReviewException::new);
 	}
 
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

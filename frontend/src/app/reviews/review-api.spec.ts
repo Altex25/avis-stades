@@ -60,6 +60,7 @@ describe('ReviewApi', () => {
 
     const request = http.expectOne({ method: 'POST', url: 'api/stadiums/s1/reviews' });
     expect(request.request.body).toEqual(review);
+    expect(request.request.body).not.toBeInstanceOf(FormData);
     request.flush({ id: 'r1' }, { status, statusText: 'OK' });
 
     expect(outcome).toEqual({ created });
