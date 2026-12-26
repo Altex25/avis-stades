@@ -227,11 +227,11 @@ dernière ; une migration déjà déployée ne se modifie jamais.
 
 ```sql
 INSERT INTO stadium (slug, name, city, country, other_names, capacity, location) VALUES
-    ('stade-geoffroy-guichard', 'Stade Geoffroy-Guichard', 'Saint-Étienne', 'FR', 'Le Chaudron', 41965,
-     ST_SetSRID(ST_MakePoint(4.39017, 45.46075), 4326)::geography);
+    ('stade-armand-cesari', 'Stade Armand-Cesari', 'Furiani', 'FR', 'Bastia', NULL,
+     ST_SetSRID(ST_MakePoint(9.44276, 42.65140), 4326)::geography);
 
 INSERT INTO club (name, short_names, stadium_id)
-SELECT 'AS Saint-Étienne', 'ASSE', id FROM stadium WHERE slug = 'stade-geoffroy-guichard';
+SELECT 'SC Bastia', 'SCB', id FROM stadium WHERE slug = 'stade-armand-cesari';
 ```
 
 - `slug` : le nom en minuscules, sans accents, séparé par des tirets ; il sert d'adresse et ne change plus. S'il existe déjà,
