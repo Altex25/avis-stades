@@ -25,6 +25,7 @@ describe('ReportForm', () => {
     country: 'Italie',
     clubs: [],
     capacity: null,
+    photo: null,
   };
   const review = {
     id: 'r1',

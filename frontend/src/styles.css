@@ -36,6 +36,16 @@
 }
 
 @layer components {
+  app-root {
+    display: block;
+    container-type: inline-size;
+  }
+
+  .full-width {
+    width: 100cqw;
+    margin-inline: calc(50% - 50cqw);
+  }
+
   .btn-primary {
     @apply rounded-md bg-slate-900 px-4 py-2.5 text-center font-medium text-white hover:bg-slate-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
   }
@@ -54,6 +64,10 @@
 
   .success-notice {
     @apply rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700;
+  }
+
+  .tab-link {
+    @apply -mb-px border-b-2 border-transparent py-2 text-slate-700 no-underline hover:text-slate-900 aria-[current=page]:border-slate-900 aria-[current=page]:font-semibold aria-[current=page]:text-slate-900;
   }
 
   .field-label {
@@ -78,5 +92,19 @@
 
   .error-summary a {
     @apply text-red-800 hover:text-red-900;
+  }
+
+  .on-photo {
+    a:not(.btn-primary, .btn-secondary) {
+      color: var(--color-white);
+    }
+
+    a:focus-visible {
+      outline-color: var(--color-white);
+    }
+
+    .btn-primary {
+      @apply bg-white text-slate-900 hover:bg-slate-200;
+    }
   }
 }

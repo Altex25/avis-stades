@@ -1,9 +1,12 @@
 import { Routes } from '@angular/router';
 import { AccountRoleForm } from '../admin/account-role-form';
 import { RoleManagement } from '../admin/role-management';
+import { StadiumEditor } from '../admin/stadium-editor';
+import { StadiumList } from '../admin/stadium-list';
 import { ModeratedReview } from '../moderation/moderated-review';
 import { ModerationJournal } from '../moderation/moderation-journal';
 import { ModerationQueue } from '../moderation/moderation-queue';
+import { leaveGuard } from '../shell/leave-guard';
 import { StaffWorkspace } from './staff-workspace';
 
 /** Pages of the moderators, loaded only when one of them is opened: most users never need them. */
@@ -29,6 +32,13 @@ export const administrationRoutes: Routes = [
     children: [
       { path: '', component: RoleManagement, title: 'Administration' },
       { path: 'comptes/:id', component: AccountRoleForm, title: 'Rôle du compte' },
+      { path: 'stades', component: StadiumList, title: 'Stades' },
+      {
+        path: 'stades/:slug',
+        component: StadiumEditor,
+        title: 'Modifier un stade',
+        canDeactivate: [leaveGuard],
+      },
     ],
   },
 ];

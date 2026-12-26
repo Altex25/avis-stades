@@ -60,6 +60,10 @@ describe('StadiumFigures', () => {
     await fixture.whenStable();
   }
 
+  const accessibility = () =>
+    Array.from(page.querySelectorAll('h2')).find((title) => text(title) === 'Accessibilité PMR')!
+      .nextElementSibling;
+
   async function fail() {
     http
       .expectOne('api/stadiums/s1/statistics')
@@ -72,24 +76,23 @@ describe('StadiumFigures', () => {
     ratings: [...statistics.ratings.slice(0, 5), { criterion: 'REDUCED_MOBILITY', average, count }],
   });
 
-  it('puts the accessibility rating first', async () => {
+  it('shows the ratings before the accessibility', async () => {
     await answer(statistics);
 
-    expect(texts('h2')).toEqual(['Accessibilité PMR', 'Notes', 'Coût moyen du déplacement']);
-    const accessibility = text(page.querySelector('section p'));
-    expect(accessibility).toBe('3,8 sur 5 9 avis sur 12 la renseignent.');
+    expect(texts('h2')).toEqual(['Notes', 'Accessibilité PMR', 'Coût moyen du déplacement']);
+    expect(text(accessibility())).toBe('3,8 sur 5 9 avis sur 12 la renseignent.');
   });
 
   it('counts a single accessibility rating', async () => {
     await answer(withAccessibility(4, 1));
 
-    expect(text(page.querySelector('section p'))).toBe('4,0 sur 5 1 avis sur 12 la renseigne.');
+    expect(text(accessibility())).toBe('4,0 sur 5 1 avis sur 12 la renseigne.');
   });
 
   it('says when nobody rated the accessibility', async () => {
     await answer(withAccessibility(null, 0));
 
-    expect(text(page.querySelector('section p'))).toBe('Aucun avis ne la renseigne encore.');
+    expect(text(accessibility())).toBe('Aucun avis ne la renseigne encore.');
   });
 
   it('writes every rating in words', async () => {
@@ -168,7 +171,7 @@ describe('StadiumFigures', () => {
     button.click();
     await fixture.whenStable();
     await answer(statistics);
-    expect(text(document.activeElement)).toBe('Accessibilité PMR');
+    expect(text(document.activeElement)).toBe('Notes');
   });
 
   it('gives the focus to the page heading when there is nothing to show after a failure', async () => {
@@ -204,7 +207,7 @@ describe('StadiumFigures', () => {
 
       await answer(statistics);
 
-      expect(texts('h2')[0]).toBe('Accessibilité PMR');
+      expect(texts('h2')[0]).toBe('Notes');
       expect(document.activeElement).toBe(focused);
       vi.advanceTimersByTime(60_000);
       http.expectNone('api/stadiums/s1/statistics');
@@ -215,7 +218,7 @@ describe('StadiumFigures', () => {
       vi.advanceTimersByTime(2000);
       await fail();
 
-      expect(texts('h2')[0]).toBe('Accessibilité PMR');
+      expect(texts('h2')[0]).toBe('Notes');
       expect(page.querySelector('[role=alert]')).toBeNull();
     });
   });

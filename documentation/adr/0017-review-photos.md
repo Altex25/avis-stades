@@ -19,7 +19,7 @@ heavy for the 512 MiB of the recette instance: opening one of 48 megapixels took
 - **`cwebp` 1.6.0, published by Google, is shipped in the jar** for Linux x64, as one file without dependency; its digest is checked by
   a test. Elsewhere the one of the system is used. If it does not run, the application starts and only photos are refused.
 - **A seventh module, `photos`**, converts, stores, signs and erases. It knows nothing about reviews, so that the photos of the
-  stadiums (#112) can use it. The scoping documents had put photos within reviews.
+  stadiums use it too (ADR 0018). The scoping documents had put photos within reviews.
 - **Files are kept in a private S3 bucket**, under random names: Garage locally (ADR 0003), Cellar on Clever Cloud. The AWS SDK signs the
   addresses, which is easy to get wrong by hand; its Netty and Apache clients are left out to save memory.
 - **Signed addresses**: an hour for thumbnails, given with the reviews. A whole photo goes through a route of the API that checks that

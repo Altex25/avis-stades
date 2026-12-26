@@ -42,8 +42,15 @@ class StadiumCatalogue implements StadiumDirectory {
 
 	private final JdbcClient jdbc;
 
-	StadiumCatalogue(JdbcClient jdbc) {
+	private final StadiumPhotos photos;
+
+	StadiumCatalogue(JdbcClient jdbc, StadiumPhotos photos) {
 		this.jdbc = jdbc;
+		this.photos = photos;
+	}
+
+	int count() {
+		return jdbc.sql("SELECT count(*) FROM stadium").query(Integer.class).single();
 	}
 
 	List<StadiumSummary> all() {
@@ -62,11 +69,16 @@ class StadiumCatalogue implements StadiumDirectory {
 			.list();
 	}
 
+	/**
+	 * Stadium with its photo. The photo is read once the first query is over: reading it for each row would hold two
+	 * connections at once, and a few simultaneous visits would exhaust the pool.
+	 */
 	Optional<StadiumDetails> find(String slug) {
 		return jdbc.sql(STADIUMS + "WHERE s.slug = :slug")
 			.param("slug", slug.replace('\0', ' '))
 			.query(StadiumCatalogue::details)
-			.optional();
+			.optional()
+			.map(stadium -> stadium.with(photos.of(stadium.id()).orElse(null)));
 	}
 
 	@Override
@@ -89,7 +101,8 @@ class StadiumCatalogue implements StadiumDirectory {
 
 	private static StadiumDetails details(ResultSet row, int index) throws SQLException {
 		return new StadiumDetails(row.getObject("id", UUID.class), row.getString("slug"), row.getString("name"),
-				row.getString("city"), row.getString("country"), clubs(row), row.getObject("capacity", Integer.class));
+				row.getString("city"), row.getString("country"), clubs(row), row.getObject("capacity", Integer.class),
+				null);
 	}
 
 	private static List<String> clubs(ResultSet row) throws SQLException {

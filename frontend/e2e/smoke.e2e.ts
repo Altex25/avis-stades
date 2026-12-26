@@ -333,6 +333,187 @@ test.describe('single deployable', () => {
       expect((await axe(page)).violations).toEqual([]);
     });
 
+    const stadium = {
+      slug: 'san-siro',
+      name: 'San Siro',
+      city: 'Milan',
+      country: 'Italie',
+      photo: null,
+      lastChange: null,
+    };
+
+    /** White photo, the worst background for a white text. */
+    const whitePhoto = async (
+      page: import('@playwright/test').Page,
+      width: number,
+      height: number,
+    ) =>
+      Buffer.from(
+        await page.evaluate(
+          ([w, h]) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const brush = canvas.getContext('2d')!;
+            brush.fillStyle = 'white';
+            brush.fillRect(0, 0, w, h);
+            return canvas.toDataURL('image/jpeg').split(',')[1];
+          },
+          [width, height],
+        ),
+        'base64',
+      );
+
+    test('adds a photo to a stadium with the keyboard only', async ({ page }) => {
+      const item = { ...stadium, id: 's1', clubs: [], hasPhoto: false };
+      await page.route(
+        (url) => url.pathname.endsWith('/api/admin/stadiums'),
+        (route) => route.fulfill({ json: { total: 99, withPhoto: 12, stadiums: [item] } }),
+      );
+      await page.route('**/api/admin/stadiums/san-siro', (route) =>
+        route.fulfill({ json: stadium }),
+      );
+      await page.goto('administration');
+      await page.getByRole('link', { name: 'Stades', exact: true }).press('Enter');
+      await expect(page.getByText('12 stades sur 99 ont une photo.')).toBeVisible();
+      await page.getByLabel('Stade, ville, pays ou club').fill('milan');
+      await expect(page).toHaveURL(/q=milan/);
+      expect((await axe(page)).violations).toEqual([]);
+      await page.getByRole('link', { name: 'Modifier San Siro' }).press('Enter');
+      await expect(page.getByRole('heading', { name: 'San Siro' })).toBeVisible();
+      await page.getByRole('button', { name: 'Enregistrer' }).press('Enter');
+      await expect(
+        page.getByRole('region', { name: 'Le formulaire contient des erreurs' }),
+      ).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+
+      const choose = async (width: number, height: number) => {
+        const choosing = page.waitForEvent('filechooser');
+        await page
+          .getByRole('button', { name: /photo$/ })
+          .first()
+          .press('Enter');
+        await (
+          await choosing
+        ).setFiles({
+          name: 'stade.jpg',
+          mimeType: 'image/jpeg',
+          buffer: await whitePhoto(page, width, height),
+        });
+      };
+      await choose(1199, 800);
+      await expect(page.getByText('Cette photo est trop petite').first()).toBeVisible();
+      await choose(1000, 1400);
+      await expect(page.getByText('Cette photo est verticale').first()).toBeVisible();
+      await choose(3000, 2000);
+      await expect(page.getByText("Photo prête : vérifiez l'aperçu.")).toBeVisible();
+      const reduced = await page
+        .locator('app-banner-preview img')
+        .first()
+        .evaluate(async (image: HTMLImageElement) => {
+          await image.decode();
+          return image.naturalWidth;
+        });
+      expect(reduced).toBe(1600);
+      await page.getByRole('radio', { name: 'Le haut' }).press('Space');
+      await page.getByLabel(/^Auteur/).fill('Marie Dupont');
+      await page.getByLabel(/^Licence/).selectOption({ label: 'CC BY-SA 4.0' });
+      await page.getByLabel(/^Lien vers la source/).fill('https://example.org/milan');
+      expect((await axe(page)).violations).toEqual([]);
+
+      const sent = page.waitForRequest((request) => request.method() === 'PUT');
+      await page.route('**/api/admin/stadiums/san-siro/photo', (route) =>
+        route.fulfill({
+          json: {
+            ...stadium,
+            lastChange: {
+              action: 'ADDED',
+              changedAt: '2026-12-26T10:00:00Z',
+              authorPseudo: 'karim_admin',
+            },
+          },
+        }),
+      );
+      await page.getByRole('button', { name: 'Enregistrer' }).press('Enter');
+      expect((await sent).headers()['content-type']).toContain('multipart/form-data');
+      await expect(page.getByText('La photo est en ligne.')).toBeFocused();
+      await expect(page.getByText('Ajoutée le 26 décembre 2026 par karim_admin.')).toBeVisible();
+    });
+
+    test('keeps the banner of a stadium readable everywhere', async ({ page }) => {
+      const body = await whitePhoto(page, 1600, 900);
+      await page.route('**/photos.test/**', (route) =>
+        route.fulfill({ body, contentType: 'image/jpeg' }),
+      );
+      await page.route('**/api/stadiums/san-siro', (route) =>
+        route.fulfill({
+          json: {
+            ...stadium,
+            id: '00000000-0000-4000-9000-000000000001',
+            name: 'Stadionamenlos'.repeat(6),
+            clubs: ['AC Milan', 'Inter Milan'],
+            capacity: 75817,
+            photo: {
+              small: 'https://photos.test/small.webp',
+              large: 'https://photos.test/large.webp',
+              framing: 'MIDDLE',
+              author: 'Mariedupont'.repeat(9),
+              licence: 'CC_BY_SA_4_0',
+              source: 'https://example.org/milan',
+            },
+          },
+        }),
+      );
+      const banner = page.locator('app-stadium-banner');
+      for (const [width, photo] of [
+        [320, 'small'],
+        [1280, 'large'],
+      ] as const) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto('stades/san-siro');
+        const image = banner.locator('img');
+        await expect
+          .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+          .toBe(1600);
+        expect(await image.evaluate((element: HTMLImageElement) => element.currentSrc)).toContain(
+          photo,
+        );
+        const box = (await banner.locator('> div').boundingBox())!;
+        const inside = await page.evaluate(() => document.documentElement.clientWidth);
+        expect([Math.round(box.x), Math.round(box.width)]).toEqual([0, inside]);
+        const header = (await page.locator('header').boundingBox())!;
+        expect(Math.round(box.y)).toBe(Math.round(header.y + header.height));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(inside);
+        expect((await axe(page)).violations).toEqual([]);
+      }
+      const contrast = await banner
+        .locator('.absolute')
+        .last()
+        .evaluate((veil) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const brush = canvas.getContext('2d')!;
+          brush.fillStyle = 'white';
+          brush.fillRect(0, 0, 1, 1);
+          brush.fillStyle = getComputedStyle(veil).backgroundColor;
+          brush.fillRect(0, 0, 1, 1);
+          const [red, green, blue] = Array.from(brush.getImageData(0, 0, 1, 1).data)
+            .map((value) => value / 255)
+            .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+          return 1.05 / (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05);
+        });
+      expect(contrast).toBeGreaterThanOrEqual(4.5);
+
+      const edit = page.getByRole('link', { name: 'Modifier la page du stade' });
+      await expect(edit).toHaveAttribute('href', /administration\/stades\/san-siro$/);
+      await page.getByRole('link', { name: 'Donner mon avis' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(edit).toBeFocused();
+      expect(await edit.evaluate((link) => getComputedStyle(link).outlineColor)).toMatch(
+        /255, 255, 255|oklch\(1 |rgb\(255|#fff/,
+      );
+    });
+
     test('explains why the last administrator keeps the role', async ({ page }) => {
       await page.route('**/api/admin/accounts/k1/role', (route) =>
         route.fulfill({

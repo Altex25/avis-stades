@@ -59,7 +59,7 @@ class CwebpProgramTests {
 
 		assertThatExceptionOfType(PhotosUnavailableException.class)
 			.isThrownBy(() -> new PhotoConverter(new CwebpProgram(killed, "another-system"), directory)
-				.convert(JpegSamples.jpeg(20, 20)));
+				.convert(JpegSamples.jpeg(20, 20), PhotoFormat.ILLUSTRATION));
 		assertThat(output).contains("137");
 	}
 
@@ -76,7 +76,7 @@ class CwebpProgramTests {
 		assertThat(program.command()).isEmpty();
 		assertThat(output).contains("photos cannot be converted");
 		assertThatExceptionOfType(PhotosUnavailableException.class)
-			.isThrownBy(() -> new PhotoConverter(program, workspace).convert(JpegSamples.jpeg(20, 20)));
+			.isThrownBy(() -> new PhotoConverter(program, workspace).convert(JpegSamples.jpeg(20, 20), PhotoFormat.ILLUSTRATION));
 	}
 
 }

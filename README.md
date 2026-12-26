@@ -245,6 +245,13 @@ SELECT 'AS Saint-Étienne', 'ASSE', id FROM stadium WHERE slug = 'stade-geoffroy
 
 Vérifier ensuite avec `./mvnw test -Dtest='Stadium*Tests'`.
 
+## Photos des stades
+
+Un administrateur ajoute, corrige ou retire la photo d'un stade depuis « Administration », onglet « Stades », ou depuis la fiche
+du stade ([ADR 0018](documentation/adr/0018-stadium-photos.md)). Il faut une photo horizontale d'au moins 1 200 pixels de large, son
+auteur et sa licence ; pour une photo du domaine public ou sous licence Creative Commons, l'adresse de la page où elle se trouve.
+L'application ne vérifie pas les droits : la photo d'un stade récent peut aussi demander l'accord de son architecte.
+
 ## Avis de démonstration
 
 Les profils `local` et `recette` chargent des avis fictifs sur cinq stades, chacun signalé par « Avis de démonstration »
@@ -254,15 +261,17 @@ déjà reçu ne démarrerait plus. Choix et limites : [ADR 0013](documentation/a
 
 ## Rattrapages planifiés
 
-Quatre tâches rattrapent les événements perdus, au démarrage et chaque nuit, à l'heure du serveur :
+Cinq tâches rattrapent les événements perdus, au démarrage et chaque nuit, à l'heure du serveur :
 
 - 3 h 30, `app.reviews.cleanup-cron` : suppression des avis dont le compte n'existe plus
   ([ADR 0014](documentation/adr/0014-submitting-a-review.md)) ;
 - 3 h 45, `app.moderation.cleanup-cron` : signalements et décisions d'un compte supprimé détachés de lui, signalements et
   motivations d'un avis effacé supprimés ([ADR 0015](documentation/adr/0015-reporting-a-review.md),
   [ADR 0016](documentation/adr/0016-handling-reports.md)) ;
+- 3 h 50, `app.stadiums.cleanup-cron` : changements de photos de stades d'un compte supprimé détachés de lui
+  ([ADR 0018](documentation/adr/0018-stadium-photos.md)) ;
 - 4 h, `app.statistics.cron` : recalcul des moyennes ([ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md)) ;
-- 4 h 15, `app.photos.cleanup-cron` : effacement des photos de plus d'un jour qu'aucun avis n'utilise
+- 4 h 15, `app.photos.cleanup-cron` : effacement des photos de plus d'un jour qu'aucun avis ni aucun stade n'utilise
   ([ADR 0017](documentation/adr/0017-review-photos.md)).
 
 Chaque matin à 8 h, heure de Paris (`app.moderation.alert-cron`), les modérateurs et administrateurs reçoivent un e-mail si des
@@ -294,7 +303,7 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
   `openssl rand -base64 48`. La changer invalide seulement les codes en cours. Choix et limites :
   [ADR 0009](documentation/adr/0009-second-factor-for-staff.md).
 - **Photos** : rangées dans un add-on Cellar, à créer une fois par environnement ([ADR 0017](documentation/adr/0017-review-photos.md)).
-  Sans lui, l'application fonctionne, mais refuse les avis avec photos.
+  Sans lui, l'application fonctionne, mais refuse les avis avec photos et les photos de stades.
   1. Dans la console Clever Cloud, créer un add-on « Cellar S3 storage » en région Paris et le lier à l'application : elle reçoit
      `CELLAR_ADDON_HOST`, `CELLAR_ADDON_KEY_ID` et `CELLAR_ADDON_KEY_SECRET`.
   2. Dans l'add-on, créer un bucket privé, au nom unique, par exemple `avis-stades-recette-photos`. Un bucket ne sert qu'à un

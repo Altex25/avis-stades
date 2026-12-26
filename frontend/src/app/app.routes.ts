@@ -8,7 +8,7 @@ import { TermsOfUse } from './pages/terms-of-use';
 import { NotFound } from './pages/not-found';
 import { MyAccountPage } from './my-account/my-account';
 import { AccountDeletion } from './my-account/account-deletion';
-import { leaveGuard } from './reviews/leave-dialog';
+import { leaveGuard } from './shell/leave-guard';
 import { ReportForm } from './reviews/report-form';
 import { signedInGuard } from './account/signed-in-guard';
 import { StadiumPage } from './stadiums/stadium-page';

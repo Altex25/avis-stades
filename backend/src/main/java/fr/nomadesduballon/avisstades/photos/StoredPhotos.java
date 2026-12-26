@@ -37,8 +37,8 @@ class StoredPhotos implements PhotoStore {
 	}
 
 	@Override
-	public StoredPhoto store(byte[] jpeg) {
-		ConvertedPhoto photo = converter.convert(jpeg);
+	public StoredPhoto store(byte[] jpeg, PhotoFormat format) {
+		ConvertedPhoto photo = converter.convert(jpeg, format);
 		UUID key = UUID.randomUUID();
 		try {
 			storage.put(small(key), photo.small());
@@ -58,7 +58,12 @@ class StoredPhotos implements PhotoStore {
 
 	@Override
 	public Optional<URI> full(UUID key) {
-		return storage.sign(large(key), FULL_LIFE);
+		return full(key, FULL_LIFE);
+	}
+
+	@Override
+	public Optional<URI> full(UUID key, Duration life) {
+		return storage.sign(large(key), life);
 	}
 
 	@Override

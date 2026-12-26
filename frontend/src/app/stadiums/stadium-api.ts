@@ -12,9 +12,36 @@ export interface StadiumSummary {
   clubs: string[];
 }
 
-/** Stadium as shown on its page; `capacity` is null when unknown. */
+/** Right to publish a stadium photo. */
+export type PhotoLicence =
+  | 'ASSOCIATION'
+  | 'PERMISSION'
+  | 'PUBLIC_DOMAIN'
+  | 'CC0'
+  | 'CC_BY_2_0'
+  | 'CC_BY_3_0'
+  | 'CC_BY_4_0'
+  | 'CC_BY_SA_2_0'
+  | 'CC_BY_SA_3_0'
+  | 'CC_BY_SA_4_0';
+
+/** Part of a photo that stays visible when a banner cuts it. */
+export type PhotoFraming = 'TOP' | 'MIDDLE' | 'BOTTOM';
+
+/** Photo of a stadium with its credit; its addresses last an hour, and are null when no storage is set up. */
+export interface StadiumPhoto {
+  small: string | null;
+  large: string | null;
+  framing: PhotoFraming;
+  author: string;
+  licence: PhotoLicence;
+  source: string | null;
+}
+
+/** Stadium as shown on its page; `capacity` is null when unknown, `photo` when it has none. */
 export interface StadiumDetails extends StadiumSummary {
   capacity: number | null;
+  photo: StadiumPhoto | null;
 }
 
 /** Public routes of the API on the stadium catalogue. */

@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import fr.nomadesduballon.avisstades.photos.PhotoConverter.ConvertedPhoto;
@@ -34,7 +35,7 @@ class PhotoConverterTests {
 		byte[] photo = JpegSamples.withPosition(JpegSamples.jpeg(800, 600));
 		assertThat(text(photo)).contains("Exif");
 
-		ConvertedPhoto converted = converter().convert(photo);
+		ConvertedPhoto converted = converter().convert(photo, PhotoFormat.ILLUSTRATION);
 
 		for (byte[] file : new byte[][] { converted.small(), converted.large() }) {
 			assertThat(text(file)).startsWith("RIFF").contains("WEBP").doesNotContain("Exif", "EXIF", "XMP");
@@ -43,13 +44,13 @@ class PhotoConverterTests {
 
 	@Test
 	void givesTwoSizes() {
-		ConvertedPhoto landscape = converter().convert(JpegSamples.jpeg(1600, 1200));
+		ConvertedPhoto landscape = converter().convert(JpegSamples.jpeg(1600, 1200), PhotoFormat.ILLUSTRATION);
 		assertThat(size(landscape.large())).containsExactly(1600, 1200);
 		assertThat(size(landscape.small())).containsExactly(400, 300);
 		assertThat(landscape.width()).isEqualTo(1600);
 		assertThat(landscape.height()).isEqualTo(1200);
-		assertThat(size(converter().convert(JpegSamples.jpeg(900, 1600)).small())).containsExactly(225, 400);
-		assertThat(size(converter().convert(JpegSamples.jpeg(200, 100)).small())).containsExactly(200, 100);
+		assertThat(size(converter().convert(JpegSamples.jpeg(900, 1600), PhotoFormat.ILLUSTRATION).small())).containsExactly(225, 400);
+		assertThat(size(converter().convert(JpegSamples.jpeg(200, 100), PhotoFormat.ILLUSTRATION).small())).containsExactly(200, 100);
 	}
 
 	static Stream<byte[]> notPhotos() {
@@ -61,7 +62,7 @@ class PhotoConverterTests {
 	@ParameterizedTest
 	@MethodSource("notPhotos")
 	void refusesWhatIsNotAJpeg(byte[] file) {
-		assertThatExceptionOfType(InvalidPhotoException.class).isThrownBy(() -> converter().convert(file))
+		assertThatExceptionOfType(InvalidPhotoException.class).isThrownBy(() -> converter().convert(file, PhotoFormat.ILLUSTRATION))
 			.extracting(InvalidPhotoException::code)
 			.isEqualTo("invalid");
 	}
@@ -71,17 +72,38 @@ class PhotoConverterTests {
 		PhotoConverter withoutProgram = new PhotoConverter(new CwebpProgram("absent-program"), workspace);
 		for (byte[] photo : new byte[][] { JpegSamples.jpeg(1601, 10), JpegSamples.jpeg(10, 1601),
 				Arrays.copyOf(JpegSamples.jpeg(10, 10), 2 * 1024 * 1024 + 1) }) {
-			assertThatExceptionOfType(InvalidPhotoException.class).isThrownBy(() -> withoutProgram.convert(photo))
+			assertThatExceptionOfType(InvalidPhotoException.class).isThrownBy(() -> withoutProgram.convert(photo, PhotoFormat.ILLUSTRATION))
 				.extracting(InvalidPhotoException::code)
 				.isEqualTo("too-large");
 		}
 	}
 
 	@Test
-	void leavesNoTemporaryFile() throws IOException {
-		converter().convert(JpegSamples.jpeg(20, 20));
+	void givesTheSizesOfABanner() {
+		ConvertedPhoto banner = converter().convert(JpegSamples.jpeg(1600, 1200), PhotoFormat.BANNER);
+
+		assertThat(size(banner.large())).containsExactly(1600, 1200);
+		assertThat(size(banner.small())).containsExactly(800, 600);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "1199, 800, too-small", "1200, 1200, not-landscape", "1200, 1600, not-landscape",
+			"300, 300, not-landscape" })
+	void refusesAPhotoThatDoesNotSuitABanner(int width, int height, String code) {
+		PhotoConverter withoutProgram = new PhotoConverter(new CwebpProgram("absent-program"), workspace);
+
 		assertThatExceptionOfType(InvalidPhotoException.class)
-			.isThrownBy(() -> converter().convert(Arrays.copyOf(JpegSamples.jpeg(800, 600), 300)));
+			.isThrownBy(() -> withoutProgram.convert(JpegSamples.jpeg(width, height), PhotoFormat.BANNER))
+			.extracting(InvalidPhotoException::code)
+			.isEqualTo(code);
+	}
+
+	@Test
+	void leavesNoTemporaryFile() throws IOException {
+		converter().convert(JpegSamples.jpeg(20, 20), PhotoFormat.ILLUSTRATION);
+		assertThatExceptionOfType(InvalidPhotoException.class)
+			.isThrownBy(() -> converter()
+				.convert(Arrays.copyOf(JpegSamples.jpeg(800, 600), 300), PhotoFormat.ILLUSTRATION));
 
 		try (Stream<Path> left = Files.list(workspace)) {
 			assertThat(left).isEmpty();

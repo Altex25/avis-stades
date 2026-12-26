@@ -1,6 +1,7 @@
 package fr.nomadesduballon.avisstades.photos;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,11 +13,19 @@ import java.util.UUID;
 public interface PhotoStore {
 
 	/**
+	 * Converts and stores a photo that comes with a text.
+	 * @see #store(byte[], PhotoFormat)
+	 */
+	default StoredPhoto store(byte[] jpeg) {
+		return store(jpeg, PhotoFormat.ILLUSTRATION);
+	}
+
+	/**
 	 * Converts and stores a photo. It takes a few seconds: call it outside any transaction.
-	 * @throws InvalidPhotoException when the file is not a JPEG within the limits
+	 * @throws InvalidPhotoException when the file is not a JPEG within the limits, or does not suit the format
 	 * @throws PhotosUnavailableException when it cannot be converted or stored for now
 	 */
-	StoredPhoto store(byte[] jpeg);
+	StoredPhoto store(byte[] jpeg, PhotoFormat format);
 
 	/**
 	 * Address of the small version, valid for an hour; absent when no storage is set up.
@@ -27,6 +36,11 @@ public interface PhotoStore {
 	 * Address of the whole photo, valid for five minutes; absent when no storage is set up.
 	 */
 	Optional<URI> full(UUID key);
+
+	/**
+	 * Address of the whole photo, valid for this long; absent when no storage is set up.
+	 */
+	Optional<URI> full(UUID key, Duration life);
 
 	/**
 	 * Erases photos in the background, once the current transaction, if any, is committed. A failure is made up for by
