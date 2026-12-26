@@ -49,7 +49,14 @@
         >
           {{ preview() ? 'Changer de photo' : 'Choisir une photo' }}
         </button>
-        <input #picker type="file" hidden [accept]="acceptedTypes" (change)="choose(picker)" />
+        <input
+          #picker
+          type="file"
+          hidden
+          aria-label="Photo du stade"
+          [accept]="acceptedTypes"
+          (change)="choose(picker)"
+        />
         @if (errors().photo; as error) {
           <p id="photo-file-error" [attr.role]="refusal() ? 'alert' : null" class="field-error">
             {{ error }}
