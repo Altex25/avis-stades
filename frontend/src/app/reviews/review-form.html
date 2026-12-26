@@ -71,21 +71,35 @@
               <app-ratings-step [fields]="fields" [attempted]="attempted().has('notes')" />
             }
             @case ('commentaire') {
-              <app-comment-step [fields]="fields" [attempted]="attempted().has('commentaire')" />
+              <app-comment-step
+                [fields]="fields"
+                [attempted]="attempted().has('commentaire')"
+                [files]="files"
+              />
             }
             @case ('relecture') {
-              <app-summary-step [draft]="draft()" [pseudo]="pseudo()" (edit)="edit($event)" />
+              <app-summary-step
+                [draft]="draft()"
+                [files]="files"
+                [pseudo]="pseudo()"
+                (edit)="edit($event)"
+              />
             }
           }
           <div class="mt-6 flex gap-2">
             @if (step() !== 'visite') {
-              <button type="button" (click)="goBack()" class="btn-secondary px-4 text-base">
+              <button
+                type="button"
+                (click)="goBack()"
+                [attr.aria-disabled]="files.preparing() ? 'true' : null"
+                class="btn-secondary px-4 text-base"
+              >
                 Retour
               </button>
             }
             <button
               type="submit"
-              [attr.aria-disabled]="fields().submitting() ? 'true' : null"
+              [attr.aria-disabled]="fields().submitting() || files.preparing() ? 'true' : null"
               class="btn-primary grow lg:grow-0"
             >
               @if (step() !== 'relecture') {

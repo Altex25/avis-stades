@@ -31,6 +31,7 @@ describe('ModeratedReview', () => {
       transport: 'TRAIN',
       comment: 'Le personnel est <b>nul</b>.',
       demo: false,
+      photos: [],
       hidden: false,
     },
     stadium: 'San Siro',
@@ -147,6 +148,14 @@ describe('ModeratedReview', () => {
     expect(text(page.querySelector('label[for=statement]'))).toBe(
       'Motivation (obligatoire pour masquer, facultative pour garder)',
     );
+  });
+
+  it('shows the photos to the moderators', async () => {
+    const photo = { id: 'p1', description: 'La tribune', width: 8, height: 6, thumbnail: null };
+    await open(file({ review: { ...file().review, photos: [photo] } }));
+
+    const thumbnail = page.querySelector('app-review-photos button')!;
+    expect(thumbnail.getAttribute('aria-label')).toBe('Agrandir la photo 1 : La tribune');
   });
 
   it('tells a demo review', async () => {

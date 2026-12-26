@@ -13,6 +13,7 @@ import { EMPTY, Subject, catchError, exhaustMap, startWith, switchMap } from 'rx
 import { Session } from '../account/session';
 import { LoadStatus } from './load-status';
 import { Review, ReviewApi, ReviewPage } from './review-api';
+import { ReviewPhotos } from './review-photos';
 import {
   criterionLabel,
   dayText,
@@ -29,7 +30,7 @@ import {
  */
 @Component({
   selector: 'app-stadium-reviews',
-  imports: [LoadStatus, RouterLink],
+  imports: [LoadStatus, ReviewPhotos, RouterLink],
   templateUrl: './stadium-reviews.html',
   host: { class: 'block lg:col-start-1 lg:row-start-2' },
 })

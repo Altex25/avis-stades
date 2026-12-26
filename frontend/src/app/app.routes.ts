@@ -10,7 +10,6 @@ import { MyAccountPage } from './my-account/my-account';
 import { AccountDeletion } from './my-account/account-deletion';
 import { leaveGuard } from './reviews/leave-dialog';
 import { ReportForm } from './reviews/report-form';
-import { ReviewForm } from './reviews/review-form';
 import { signedInGuard } from './account/signed-in-guard';
 import { StadiumPage } from './stadiums/stadium-page';
 import { stadiumResolver, stadiumTitle } from './stadiums/stadium-resolver';
@@ -24,7 +23,7 @@ export const routes: Routes = [
       { path: '', component: StadiumPage, title: stadiumTitle },
       {
         path: 'avis',
-        component: ReviewForm,
+        loadComponent: () => import('./reviews/review-form').then((form) => form.ReviewForm),
         title: 'Donner mon avis',
         canActivate: [signedInGuard],
         canDeactivate: [leaveGuard],

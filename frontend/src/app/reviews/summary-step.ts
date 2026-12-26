@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { PhotoFiles } from './photo-files';
 import { ReviewDraft, parseAmount, totalCost } from './review-draft';
 import {
   COST_ORDER,
@@ -40,6 +41,23 @@ interface Part {
         </dl>
         @if (part.step === 'commentaire') {
           <p class="whitespace-pre-line wrap-anywhere text-slate-700">{{ comment() }}</p>
+          @if (draft().photos.length > 0) {
+            <h3 class="mt-3 font-medium">Photos</h3>
+            <ul role="list" class="mt-2 space-y-2">
+              @for (photo of draft().photos; track photo.id) {
+                <li data-photo-line class="flex items-center gap-3">
+                  <img
+                    [src]="files().get(photo.id)?.preview"
+                    alt=""
+                    class="h-16 w-20 shrink-0 rounded-md bg-slate-100 object-cover"
+                  />
+                  <span class="min-w-0 wrap-anywhere text-slate-700">{{
+                    photo.decorative ? 'Décorative' : photo.description.trim()
+                  }}</span>
+                </li>
+              }
+            </ul>
+          }
         }
       </section>
     }
@@ -53,6 +71,7 @@ interface Part {
 export class SummaryStep {
   readonly draft = input.required<ReviewDraft>();
   readonly pseudo = input.required<string>();
+  readonly files = input.required<PhotoFiles>();
   readonly edit = output<Step>();
 
   protected readonly comment = computed(() => this.draft().comment.trim() || 'Aucun commentaire');
@@ -100,7 +119,12 @@ export class SummaryStep {
               : `${draft.ratings[criterion]} sur 5`,
         })),
       },
-      { step: 'commentaire', name: 'Commentaire', what: 'le commentaire', lines: [] },
+      {
+        step: 'commentaire',
+        name: 'Commentaire et photos',
+        what: 'le commentaire et les photos',
+        lines: draft.photos.length === 0 ? [{ label: 'Photos', value: 'Aucune' }] : [],
+      },
     ];
   });
 }

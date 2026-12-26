@@ -51,6 +51,19 @@ export interface Review {
   transport: TransportMode | null;
   comment: string | null;
   demo: boolean;
+  photos: ReviewPhoto[];
+}
+
+/**
+ * Photo of a review; `description` is null when it is decorative. `thumbnail` is valid for an hour, and null when the
+ * photos cannot be read.
+ */
+export interface ReviewPhoto {
+  id: string;
+  description: string | null;
+  width: number;
+  height: number;
+  thumbnail: string | null;
 }
 
 /** Review to publish; `id` is created once by the browser, so that sending it again never publishes it twice. */
@@ -62,6 +75,7 @@ export interface NewReview {
   transport?: TransportMode;
   departureCity?: string;
   comment?: string;
+  photos?: { description?: string; decorative?: boolean }[];
 }
 
 /** Why a review is reported. */
@@ -102,10 +116,25 @@ export class ReviewApi {
     return this.http.post(`api/reviews/${reviewId}/reports`, report);
   }
 
-  /** Publishes a review; `created` is false when an earlier request had already published it. */
-  publish(stadiumId: string, review: NewReview): Observable<{ created: boolean }> {
+  /**
+   * Publishes a review with its photos, in the order of `review.photos`; `created` is false when an earlier request had
+   * already published it.
+   */
+  publish(
+    stadiumId: string,
+    review: NewReview,
+    photos: Blob[] = [],
+  ): Observable<{ created: boolean }> {
+    let body: NewReview | FormData = review;
+    if (photos.length > 0) {
+      body = new FormData();
+      body.append('review', new Blob([JSON.stringify(review)], { type: 'application/json' }));
+      for (const photo of photos) {
+        body.append('photos', photo, 'photo.jpg');
+      }
+    }
     return this.http
-      .post(`api/stadiums/${stadiumId}/reviews`, review, { observe: 'response' })
+      .post(`api/stadiums/${stadiumId}/reviews`, body, { observe: 'response' })
       .pipe(map((response) => ({ created: response.status === 201 })));
   }
 }

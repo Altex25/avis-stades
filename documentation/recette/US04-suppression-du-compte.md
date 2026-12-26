@@ -8,6 +8,7 @@
   - deux navigateurs (ou une fenêtre privée) pour ouvrir deux sessions du même compte ;
   - accès au journal de l'application (console Clever Cloud) et à la console PostgreSQL de l'add-on pour REC-04-02.
 - REC-04-03 est exécutable depuis US08 (#17), avec REC-08-06, et dans la file de modération depuis US09 (#18). REC-04-05 est exécutable depuis US07 (#15), avec REC-07-08.
+- Depuis US10 (#19), REC-10-06 vérifie que les photos des avis disparaissent aussi du stockage.
 
 | Scénario | Critère | Étapes | Résultat attendu |
 | --- | --- | --- | --- |

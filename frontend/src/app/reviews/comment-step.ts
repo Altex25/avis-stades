@@ -1,13 +1,15 @@
 import { Component, computed, input } from '@angular/core';
 import { FormField } from '@angular/forms/signals';
+import { PhotoFiles } from './photo-files';
+import { PhotosField } from './photos-field';
 import { LONGEST_COMMENT, ReviewFields } from './review-draft';
 import { remainingText } from './review-labels';
 import { visibleError } from './review-steps';
 
-/** Fourth step of a review: an optional comment in plain text. */
+/** Fourth step of a review: an optional comment in plain text, and photos. */
 @Component({
   selector: 'app-comment-step',
-  imports: [FormField],
+  imports: [FormField, PhotosField],
   template: `
     <label for="comment" class="field-label">Commentaire (facultatif)</label>
     <p id="comment-hint" class="field-hint">
@@ -31,11 +33,13 @@ import { visibleError } from './review-steps';
     @if (error(); as message) {
       <p id="comment-error" class="field-error">{{ message }}</p>
     }
+    <app-photos-field [fields]="fields()" [attempted]="attempted()" [files]="files()" />
   `,
 })
 export class CommentStep {
   readonly fields = input.required<ReviewFields>();
   readonly attempted = input.required<boolean>();
+  readonly files = input.required<PhotoFiles>();
 
   protected readonly error = computed(() => visibleError(this.fields().comment, this.attempted()));
   protected readonly count = computed(() =>

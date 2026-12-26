@@ -29,3 +29,10 @@ class VisitAlreadyReviewedException extends RuntimeException {
  */
 class TooManyReviewsException extends RuntimeException {
 }
+
+/**
+ * Too many submissions with photos are being handled at this moment.
+ */
+class TooManyUploadsException extends RuntimeException {
+
+}

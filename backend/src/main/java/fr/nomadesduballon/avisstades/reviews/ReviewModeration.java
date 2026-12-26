@@ -1,7 +1,9 @@
 package fr.nomadesduballon.avisstades.reviews;
 
+import java.net.URI;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -13,6 +15,11 @@ public interface ReviewModeration {
 	 * Reads reviews whatever their status; those that no longer exist are absent. The departure city is left out.
 	 */
 	List<ModeratedReview> find(Collection<UUID> reviewIds);
+
+	/**
+	 * Address that shows a whole photo of a review for a few minutes, whatever the status of the review.
+	 */
+	Optional<URI> photo(UUID reviewId, UUID photoId);
 
 	/**
 	 * Keeps anyone else from changing, erasing or reporting this review until the transaction of the caller ends.

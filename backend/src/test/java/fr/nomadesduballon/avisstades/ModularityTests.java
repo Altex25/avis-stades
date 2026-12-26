@@ -11,9 +11,10 @@ class ModularityTests {
 	private final ApplicationModules modules = ApplicationModules.of(AvisStadesApplication.class);
 
 	@Test
-	void detectsTheSixApplicationModules() {
+	void detectsTheSevenApplicationModules() {
 		assertThat(modules.stream().map(ApplicationModule::getIdentifier).map(Object::toString))
-			.containsExactlyInAnyOrder("users", "stadiums", "reviews", "moderation", "statistics", "notifications");
+			.containsExactlyInAnyOrder("users", "stadiums", "reviews", "moderation", "statistics", "notifications",
+					"photos");
 	}
 
 	@Test

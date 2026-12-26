@@ -19,7 +19,7 @@ maintained by a third party.
   S3-compatible store designed for self-hosting and maintained by Deuxfleurs, a French association.
 - The `garage-init` container configures it on start through its administration API: storage layout, access key
   and photo bucket. It is idempotent.
-- The application only uses the S3 API (`app.storage.s3.*` properties, path-style access), never anything
+- The application only uses the S3 API (`app.storage.s3.*` properties, path-style access; ADR 0017), never anything
   specific to Garage, so the production store can be any S3-compatible service.
 
 ## Consequences

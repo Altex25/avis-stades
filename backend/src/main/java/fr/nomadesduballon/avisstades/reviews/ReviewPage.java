@@ -1,6 +1,7 @@
 package fr.nomadesduballon.avisstades.reviews;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -27,9 +28,23 @@ public record ReviewPage(List<Review> reviews, boolean hasMore) {
 	 * @param transport main means of transport, or null when it is not given
 	 * @param comment plain text, or null
 	 * @param demo whether the review is fictitious
+	 * @param photos three photos at most, in the order of the author
 	 */
 	public record Review(UUID id, String author, LocalDate visitedOn, Instant publishedAt, BigDecimal rating,
-			List<Rating> ratings, BigDecimal totalCost, TransportMode transport, String comment, boolean demo) {
+			List<Rating> ratings, BigDecimal totalCost, TransportMode transport, String comment, boolean demo,
+			List<Photo> photos) {
+	}
+
+	/**
+	 * Photo of a review.
+	 *
+	 * @param id identifier of the photo
+	 * @param description what it shows, or null when it is decorative
+	 * @param width width in pixels of the whole photo
+	 * @param height height in pixels of the whole photo
+	 * @param thumbnail address of the small version, valid for an hour, or null when the storage is not set up
+	 */
+	public record Photo(UUID id, String description, int width, int height, URI thumbnail) {
 	}
 
 	/**

@@ -37,6 +37,7 @@ describe('ReportForm', () => {
     transport: null,
     comment: '<b>Copié</b> ailleurs',
     demo: false,
+    photos: [],
   };
 
   beforeEach(() => {

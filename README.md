@@ -14,7 +14,7 @@ L'API servira la PWA compilée sur la même origine : le projet se déploie en u
 
 ### Modules applicatifs
 
-`users` · `stadiums` · `reviews` · `moderation` · `statistics` · `notifications`
+`users` · `stadiums` · `reviews` · `moderation` · `statistics` · `notifications` · `photos`
 
 Un module n'utilise un autre module que par son API publique ou en écoutant ses événements.
 `ModularityTests` fait échouer le build dès qu'un module accède à l'intérieur d'un autre.
@@ -55,6 +55,7 @@ Le choix de ce modèle est expliqué dans [l'ADR 0001](documentation/adr/0001-br
 - JDK 25
 - Node.js 24 (voir `.nvmrc` ; `nvm use` sélectionne la bonne version)
 - Un moteur Docker (Docker Desktop, OrbStack ou Colima), nécessaire aux tests d'intégration
+- `cwebp`, sauf sous Linux x64 où il est livré avec l'application : `brew install webp` sur Mac
 
 Maven n'a pas besoin d'être installé : le backend embarque le Maven Wrapper.
 
@@ -253,14 +254,16 @@ déjà reçu ne démarrerait plus. Choix et limites : [ADR 0013](documentation/a
 
 ## Rattrapages planifiés
 
-Trois tâches rattrapent les événements perdus, au démarrage et chaque nuit, à l'heure du serveur :
+Quatre tâches rattrapent les événements perdus, au démarrage et chaque nuit, à l'heure du serveur :
 
 - 3 h 30, `app.reviews.cleanup-cron` : suppression des avis dont le compte n'existe plus
   ([ADR 0014](documentation/adr/0014-submitting-a-review.md)) ;
 - 3 h 45, `app.moderation.cleanup-cron` : signalements et décisions d'un compte supprimé détachés de lui, signalements et
   motivations d'un avis effacé supprimés ([ADR 0015](documentation/adr/0015-reporting-a-review.md),
   [ADR 0016](documentation/adr/0016-handling-reports.md)) ;
-- 4 h, `app.statistics.cron` : recalcul des moyennes ([ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md)).
+- 4 h, `app.statistics.cron` : recalcul des moyennes ([ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md)) ;
+- 4 h 15, `app.photos.cleanup-cron` : effacement des photos de plus d'un jour qu'aucun avis n'utilise
+  ([ADR 0017](documentation/adr/0017-review-photos.md)).
 
 Chaque matin à 8 h, heure de Paris (`app.moderation.alert-cron`), les modérateurs et administrateurs reçoivent un e-mail si des
 avis signalés attendent une décision. Rien ne part si l'application est arrêtée à cette heure.
@@ -290,6 +293,15 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
   démarrer). Valeur aléatoire d'au moins 32 caractères, propre à chaque environnement, par exemple tirée par
   `openssl rand -base64 48`. La changer invalide seulement les codes en cours. Choix et limites :
   [ADR 0009](documentation/adr/0009-second-factor-for-staff.md).
+- **Photos** : rangées dans un add-on Cellar, à créer une fois par environnement ([ADR 0017](documentation/adr/0017-review-photos.md)).
+  Sans lui, l'application fonctionne, mais refuse les avis avec photos.
+  1. Dans la console Clever Cloud, créer un add-on « Cellar S3 storage » en région Paris et le lier à l'application : elle reçoit
+     `CELLAR_ADDON_HOST`, `CELLAR_ADDON_KEY_ID` et `CELLAR_ADDON_KEY_SECRET`.
+  2. Dans l'add-on, créer un bucket privé, au nom unique, par exemple `avis-stades-recette-photos`. Un bucket ne sert qu'à un
+     environnement : le nettoyage de chaque nuit y efface les photos que sa base ne connaît pas.
+  3. Donner ce nom à la variable `PHOTO_BUCKET` de l'application, puis redéployer. Le journal ne doit plus contenir « No object
+     storage is set up ».
+- **Programme `cwebp`** : livré dans `backend/src/main/resources/cwebp`. Dependabot ne le suit pas : comparer sa version à chaque release.
 - **Premier administrateur** : une fois par environnement, après l'inscription et la confirmation de son adresse,
   l'exploitant lui donne le rôle depuis la console PostgreSQL de l'add-on :
 

@@ -39,6 +39,7 @@ submission. The tables and the averages exist since ADR 0013.
 
 ## Consequences
 
+- Photos are sent with the review since US10 (ADR 0017).
 - An author cannot correct nor delete a published review; the summary says so. Only deleting the account removes it.
 - The counter restarts with the application and counts per instance.
 - Averages are computed right after the publication: the page of the stadium reads them once more two seconds later.

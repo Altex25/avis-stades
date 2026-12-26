@@ -59,7 +59,8 @@ class SecurityConfiguration {
 			.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 			.requestMatchers("/actuator/**").denyAll()
 			.requestMatchers(HttpMethod.GET, "/api/stadiums", "/api/stadiums/*", "/api/stadiums/*/reviews",
-					"/api/stadiums/*/reviews/*", "/api/stadiums/*/statistics", "/api/environment")
+					"/api/stadiums/*/reviews/*", "/api/stadiums/*/reviews/*/photos/*", "/api/stadiums/*/statistics",
+					"/api/environment")
 			.permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/accounts", "/api/accounts/verifications",
 					"/api/accounts/verification-links", "/api/session")

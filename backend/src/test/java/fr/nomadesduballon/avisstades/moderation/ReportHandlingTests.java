@@ -163,7 +163,7 @@ class ReportHandlingTests {
 
 	private static ModeratedReview review(boolean hidden) {
 		ReviewPage.Review content = new ReviewPage.Review(REVIEW, "Marc62", LocalDate.of(2026, 11, 9), NOW, null,
-				List.of(), null, null, null, false);
+				List.of(), null, null, null, false, List.of());
 		return new ModeratedReview(content, UUID.randomUUID(), AUTHOR, hidden);
 	}
 

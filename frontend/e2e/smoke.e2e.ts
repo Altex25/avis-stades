@@ -140,6 +140,7 @@ test.describe('single deployable', () => {
               totalCost: 1082.5,
               comment: `Début\n${'a'.repeat(1990)}`,
               demo: true,
+              photos: [],
             },
           ],
           hasMore: false,
@@ -462,6 +463,138 @@ test.describe('single deployable', () => {
       await expect(heading(page)).toHaveText("Conditions d'utilisation");
     });
 
+    test('adds a photo, upright and without its position', async ({ page }) => {
+      await page.route('**/api/stadiums/*/reviews', (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({ status: 201, json: {} })
+          : route.continue(),
+      );
+      const go = () => page.getByRole('button', { name: 'Continuer' }).press('Enter');
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto('stades/san-siro/avis');
+      await page.getByLabel('Date de la visite').fill('2026-11-09');
+      await go();
+      await page.getByLabel('Billet').fill('0');
+      await go();
+      await expect(heading(page)).toHaveText("Comment s'est passée votre visite ?");
+      for (const group of await page.getByRole('group').all()) {
+        await group.getByRole('radio', { name: '4', exact: true }).check({ force: true });
+      }
+      await go();
+
+      await expect(heading(page)).toHaveText('Racontez votre visite');
+      const choosing = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: 'Ajouter des photos' }).press('Enter');
+      const chooser = await choosing;
+      expect(chooser.isMultiple()).toBe(true);
+      const { readFile } = await import('node:fs/promises');
+      await chooser.setFiles([
+        {
+          name: 'portrait.jpg',
+          mimeType: 'image/jpeg',
+          buffer: await readFile('e2e/fixtures/portrait-gps.jpg'),
+        },
+        { name: 'faux.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<script>') },
+      ]);
+      await expect(
+        page.getByText("faux.jpg : ce fichier n'est pas une image lisible."),
+      ).toBeVisible();
+      await expect(page.getByText('1 photo ajoutée.')).toBeVisible();
+      await expect(page.getByLabel(/^Description/)).toBeFocused();
+      const photo = await page
+        .getByRole('group', { name: 'Photo 1' })
+        .locator('img')
+        .evaluate(async (image: HTMLImageElement) => {
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const brush = canvas.getContext('2d')!;
+          brush.drawImage(image, 0, 0);
+          const file = await (await fetch(image.src)).arrayBuffer();
+          return {
+            size: [image.naturalWidth, image.naturalHeight],
+            top: Array.from(brush.getImageData(80, 20, 1, 1).data),
+            text: new TextDecoder('latin1').decode(file),
+          };
+        });
+      expect(photo.size).toEqual([160, 240]);
+      expect(photo.top[0]).toBeGreaterThan(photo.top[2]);
+      expect(photo.text).not.toContain('Exif');
+      await expectAccessible(page);
+
+      await go();
+      await expect(
+        page.getByRole('region', { name: 'Le formulaire contient des erreurs' }),
+      ).toBeFocused();
+      await expectAccessible(page);
+      await page.getByLabel(/^Description/).fill('motsansespace'.repeat(11));
+      await go();
+      await expect(heading(page)).toHaveText('Relisez votre avis');
+      await expectAccessible(page);
+      await page.getByRole('button', { name: 'Publier mon avis' }).press('Enter');
+      await expect(page.getByText('Votre avis est publié.')).toBeFocused();
+    });
+
+    test('opens a photo of a review with the keyboard', async ({ page }) => {
+      await page.route('**/api/stadiums/*/reviews/r1/photos/p1', (route) =>
+        route.fulfill({ path: 'e2e/fixtures/portrait-gps.jpg', contentType: 'image/jpeg' }),
+      );
+      const photo = { id: 'p1', description: 'motsansespace'.repeat(11), thumbnail: null };
+      await page.route('**/api/stadiums/*/reviews?*', (route) =>
+        route.fulfill({
+          json: {
+            hasMore: false,
+            reviews: [
+              {
+                id: 'r0',
+                author: 'Marc62',
+                visitedOn: '2026-11-09',
+                publishedAt: '2026-11-12T10:00:00Z',
+                rating: 4,
+                ratings: [],
+                totalCost: null,
+                transport: null,
+                comment: null,
+                demo: false,
+                photos: ['a', 'b'].map((id) => ({
+                  ...photo,
+                  id,
+                  description: 'Autre',
+                  width: 1,
+                  height: 1,
+                })),
+              },
+              {
+                id: 'r1',
+                author: 'Marc62',
+                visitedOn: '2026-11-09',
+                publishedAt: '2026-11-12T10:00:00Z',
+                rating: 4,
+                ratings: [],
+                totalCost: null,
+                transport: null,
+                comment: null,
+                demo: false,
+                photos: [{ ...photo, width: 160, height: 240 }],
+              },
+            ],
+          },
+        }),
+      );
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto('stades/san-siro');
+      const thumbnail = page.getByRole('button', { name: /^Agrandir la photo 1 : mot/ });
+      await thumbnail.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Photo 1 sur 1' });
+      await expect(dialog.getByRole('img', { name: /^mot/ })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeFocused();
+      await expectAccessible(page);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(thumbnail).toBeFocused();
+    });
+
     test('asks before leaving a review', async ({ page }) => {
       await page.goto('stades/san-siro');
       await page.getByRole('link', { name: 'Donner mon avis' }).click();
@@ -688,6 +821,7 @@ test.describe('single deployable', () => {
               transport: null,
               comment: 'motsansespace'.repeat(20),
               demo: false,
+              photos: [],
               hidden: false,
             },
             stadium: 'San Siro',

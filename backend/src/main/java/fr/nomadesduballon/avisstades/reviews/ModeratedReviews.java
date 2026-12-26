@@ -1,8 +1,10 @@
 package fr.nomadesduballon.avisstades.reviews;
 
+import java.net.URI;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -22,11 +24,15 @@ class ModeratedReviews implements ReviewModeration {
 
 	private final PublishedReviews reviews;
 
+	private final ReviewPhotos photos;
+
 	private final ApplicationEventPublisher events;
 
-	ModeratedReviews(JdbcClient jdbc, PublishedReviews reviews, ApplicationEventPublisher events) {
+	ModeratedReviews(JdbcClient jdbc, PublishedReviews reviews, ReviewPhotos photos,
+			ApplicationEventPublisher events) {
 		this.jdbc = jdbc;
 		this.reviews = reviews;
+		this.photos = photos;
 		this.events = events;
 	}
 
@@ -44,6 +50,11 @@ class ModeratedReviews implements ReviewModeration {
 					line.getObject("stadium_id", UUID.class), line.getObject("author_id", UUID.class),
 					"HIDDEN".equals(line.getString("status"))))
 			.list();
+	}
+
+	@Override
+	public Optional<URI> photo(UUID reviewId, UUID photoId) {
+		return photos.full(reviewId, photoId);
 	}
 
 	@Override

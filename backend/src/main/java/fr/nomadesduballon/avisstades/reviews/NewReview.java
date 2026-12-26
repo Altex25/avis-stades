@@ -23,9 +23,10 @@ import fr.nomadesduballon.avisstades.reviews.InvalidReviewException.FieldError;
  * @param transport main means of transport, or null
  * @param departureCity where the trip started, or null; never made public
  * @param comment plain text, or null
+ * @param photos what each photo shows, three at most
  */
 record NewReview(UUID id, LocalDate visitedOn, Map<Criterion, Integer> ratings, Map<CostType, BigDecimal> costs,
-		TransportMode transport, String departureCity, String comment) {
+		TransportMode transport, String departureCity, String comment, List<Caption> photos) {
 
 	private static final LocalDate EARLIEST_VISIT = LocalDate.of(2000, 1, 1);
 
@@ -38,6 +39,10 @@ record NewReview(UUID id, LocalDate visitedOn, Map<Criterion, Integer> ratings, 
 	private static final int LONGEST_COMMENT = 2000;
 
 	private static final int LONGEST_CITY = 100;
+
+	private static final int MOST_PHOTOS = 3;
+
+	private static final int LONGEST_DESCRIPTION = 150;
 
 	/**
 	 * Checks what an author sends.
@@ -54,11 +59,12 @@ record NewReview(UUID id, LocalDate visitedOn, Map<Criterion, Integer> ratings, 
 		Map<CostType, BigDecimal> costs = costs(submission.costs(), errors);
 		Map<Criterion, Integer> ratings = ratings(submission.ratings(), errors);
 		String comment = text("comment", submission.comment(), LONGEST_COMMENT, errors);
+		List<Caption> photos = photos(submission.photos(), errors);
 		if (!errors.isEmpty()) {
 			throw new InvalidReviewException(errors);
 		}
 		return new NewReview(submission.id(), submission.visitedOn(), ratings, costs, submission.transport(), city,
-				comment);
+				comment, photos);
 	}
 
 	/**
@@ -122,6 +128,29 @@ record NewReview(UUID id, LocalDate visitedOn, Map<Criterion, Integer> ratings, 
 		return Collections.unmodifiableMap(costs);
 	}
 
+	private static List<Caption> photos(List<PhotoSubmission> given, List<FieldError> errors) {
+		if (given == null) {
+			return List.of();
+		}
+		if (given.size() > MOST_PHOTOS) {
+			errors.add(new FieldError("photos", "too-many"));
+			return List.of();
+		}
+		List<Caption> captions = new ArrayList<>();
+		for (int position = 0; position < given.size(); position++) {
+			PhotoSubmission photo = given.get(position);
+			String field = "photos." + position;
+			boolean decorative = photo != null && Boolean.TRUE.equals(photo.decorative());
+			String description = photo == null || decorative ? null
+					: text(field, photo.description(), LONGEST_DESCRIPTION, errors);
+			if (description == null && !decorative) {
+				errors.add(new FieldError(field, "required"));
+			}
+			captions.add(new Caption(description));
+		}
+		return List.copyOf(captions);
+	}
+
 	private static String refusalOf(BigDecimal amount) {
 		if (amount.signum() < 0) {
 			return "negative";
@@ -148,6 +177,12 @@ record NewReview(UUID id, LocalDate visitedOn, Map<Criterion, Integer> ratings, 
 			errors.add(new FieldError(field, "invalid"));
 		}
 		return cleaned;
+	}
+
+	/**
+	 * What a photo shows; a decorative photo has no description.
+	 */
+	record Caption(String description) {
 	}
 
 }
