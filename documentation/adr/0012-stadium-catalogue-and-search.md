@@ -15,7 +15,8 @@ catalogue will be completed over time, by migration at first, then by administra
 
 - **A stadium is in the catalogue because members travel to it.** The clubs of the first division of the five main
   leagues for the 2026-2027 season (England, Spain, France, Germany, Italy) and five stadiums of Hauts-de-France
-  (Valenciennes, Amiens, Boulogne, Dunkerque, Beauvais) are only its starting point: 99 stadiums and 101 clubs.
+  (Valenciennes, Amiens, Boulogne, Dunkerque, Beauvais) are only its starting point: 99 stadiums and 101 clubs. The sixteen
+  missing stadiums of the French second division of 2026-2027 followed on 26 December 2026 (#125).
 - **A stadium is never deleted.** A relegation changes nothing; when a club moves, its row in `club` points to the other
   stadium. A stadium may have no club, one or several (San Siro, Stadio Olimpico), and keeps its reviews. The league is
   not recorded, since it changes every season.

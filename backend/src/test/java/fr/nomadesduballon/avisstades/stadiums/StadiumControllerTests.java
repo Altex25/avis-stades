@@ -54,6 +54,9 @@ class StadiumControllerTests {
 			psg,                 parc-des-princes
 			valenciennes,        stade-du-hainaut
 			madrid,              metropolitano santiago-bernabeu vallecas
+			asse,                stade-geoffroy-guichard
+			nancy,               stade-marcel-picot
+			red star,            stade-bauer
 			""")
 	void findsStadiums(String typed, String expected) {
 		assertThat(slugs(search(typed))).contains(expected.split(" ")).hasSizeLessThan(stadiumCount());
