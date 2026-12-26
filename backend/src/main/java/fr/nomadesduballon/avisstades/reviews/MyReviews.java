@@ -74,7 +74,7 @@ class MyReviews {
 			.collect(Collectors.toMap(ReviewPage.Review::id, Function.identity()));
 		Map<UUID, StadiumLabel> labels = stadiums.labels(rows.stream().map(Row::stadium).distinct().toList());
 		Map<UUID, Hiding> hidings = reasons.of(rows.stream().filter(Row::hidden).map(Row::id).toList());
-		return new MyReviewsPage(total, offset + rows.size() < total,
+		return new MyReviewsPage(total, (long) offset + rows.size() < total,
 				rows.stream()
 					.map(row -> new MyReview(contents.get(row.id()), labels.get(row.stadium()), row.departureCity(),
 							row.hidden(), hidings.get(row.id())))
