@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 import fr.nomadesduballon.avisstades.reviews.ReviewPage;
+import fr.nomadesduballon.avisstades.stadiums.StadiumDirectory.StadiumLabel;
 
 /**
  * What moderators read. Nothing here ever tells who reported a review.
@@ -46,6 +47,15 @@ final class ModerationViews {
 	 */
 	record ReviewFile(FileContent review, String stadium, boolean own, int pendingReports, List<ReasonDetails> reasons,
 			List<DecisionView> decisions) {
+	}
+
+	/**
+	 * Review that an administrator may delete, reported or not.
+	 *
+	 * @param own whether the administrator wrote it, and so deletes it as an author
+	 * @param pendingReports number of open reports
+	 */
+	record AdminReview(FileContent review, StadiumLabel stadium, boolean own, int pendingReports) {
 	}
 
 	record FileContent(@JsonUnwrapped ReviewPage.Review content, boolean hidden) {

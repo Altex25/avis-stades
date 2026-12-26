@@ -1081,6 +1081,91 @@ test.describe('single deployable', () => {
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
 
+    test('lets an administrator delete any review with the keyboard only', async ({ page }) => {
+      const review = {
+        id: 'r1',
+        author: 'Marc62',
+        visitedOn: '2026-11-09',
+        publishedAt: '2026-11-12T10:00:00Z',
+        rating: 1.5,
+        ratings: [{ criterion: 'ACCESS', value: 2 }],
+        totalCost: 42.5,
+        transport: 'TRAIN',
+        comment: 'Anticonstitutionnellement'.repeat(8),
+        demo: false,
+        photos: [],
+      };
+      const stadium = { slug: 'san-siro', name: 'San Siro' };
+      let sent: unknown = null;
+      await page.route('**/api/session', (route) =>
+        route.fulfill({ json: { pseudo: 'Karim', role: 'ADMIN', secondFactor: true } }),
+      );
+      await page.route('**/api/admin/team', (route) => route.fulfill({ json: [] }));
+      await page.route('**/api/stadiums/san-siro', (route) =>
+        route.fulfill({
+          json: {
+            ...stadium,
+            id: 's1',
+            city: 'Milan',
+            country: 'Italie',
+            clubs: [],
+            capacity: null,
+            photo: null,
+          },
+        }),
+      );
+      await page.route('**/api/stadiums/s1/statistics', (route) =>
+        route.fulfill({ json: { reviewCount: 0, rating: null, ratings: [], costs: null } }),
+      );
+      await page.route(/\/api\/stadiums\/s1\/reviews\?/, (route) =>
+        route.fulfill({ json: { reviews: sent ? [] : [review], hasMore: false } }),
+      );
+      await page.route('**/api/admin/reviews/r1', (route) =>
+        route.fulfill({
+          json: { review: { ...review, hidden: false }, stadium, own: false, pendingReports: 2 },
+        }),
+      );
+      await page.route('**/api/admin/reviews/r1/deletion', (route) => {
+        sent = route.request().postDataJSON();
+        return route.fulfill({ status: 204 });
+      });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto('stades/san-siro');
+
+      await page.getByRole('link', { name: "Supprimer l'avis de Marc62" }).press('Enter');
+      await expect(
+        page.getByRole('heading', { name: 'Avis de Marc62 sur San Siro' }),
+      ).toBeVisible();
+      await expect(page).toHaveTitle('Supprimer un avis · Avis Stades');
+      await expect(page.getByRole('link', { name: 'Voir les signalements' })).toBeVisible();
+      expect((await axe(page)).violations).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+
+      const remove = page.getByRole('button', { name: 'Supprimer définitivement' });
+      await remove.press('Enter');
+      await expect(
+        page.getByRole('region', { name: 'Le formulaire contient des erreurs' }),
+      ).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+      await page.getByLabel('Motif (obligatoire)').selectOption('OFFENSIVE');
+      await page.getByLabel('Explication (obligatoire)').fill('Insulte le personnel.');
+      await remove.press('Enter');
+      const dialog = page.getByRole('dialog', {
+        name: "Supprimer l'avis de Marc62 sur San Siro, visite du 9 novembre 2026 ?",
+      });
+      await expect(dialog.getByRole('button', { name: "Garder l'avis" })).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+
+      await expect(
+        page.getByText(/^\s*L'avis est supprimé\. Son auteur est prévenu\./),
+      ).toBeFocused();
+      expect(sent).toEqual({ ground: 'OFFENSIVE', statement: 'Insulte le personnel.' });
+    });
+
     test('deletes a review with the keyboard only', async ({ page }) => {
       await page.route('**/api/session', (route) =>
         route.fulfill({ json: { pseudo: 'Sophie', role: 'MEMBER', secondFactor: false } }),

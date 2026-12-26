@@ -28,13 +28,15 @@ class Decisions {
 	}
 
 	/**
-	 * Writes a decision, within the transaction of the caller.
+	 * Writes a decision, within the transaction of the caller. The statement of a deletion is left out, as it is from
+	 * the earlier decisions about a review that no longer exists.
 	 */
 	void insert(UUID id, ModeratedReview review, UUID moderator, NewDecision decision, Instant decidedAt) {
+		boolean erased = decision.outcome() == DecisionOutcome.DELETED;
 		jdbc.sql("""
 				INSERT INTO moderation_decision (id, review_id, stadium_id, moderator_id, outcome, ground, statement,
-				    decided_at)
-				VALUES (:id, :review, :stadium, :moderator, :outcome, :ground, :statement, :decidedAt)
+				    erased, decided_at)
+				VALUES (:id, :review, :stadium, :moderator, :outcome, :ground, :statement, :erased, :decidedAt)
 				""")
 			.param("id", id)
 			.param("review", review.content().id())
@@ -42,7 +44,8 @@ class Decisions {
 			.param("moderator", moderator)
 			.param("outcome", decision.outcome().name())
 			.param("ground", decision.ground() == null ? null : decision.ground().name())
-			.param("statement", decision.statement())
+			.param("statement", erased ? null : decision.statement())
+			.param("erased", erased)
 			.param("decidedAt", decidedAt.atOffset(ZoneOffset.UTC))
 			.update();
 	}

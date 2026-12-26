@@ -15,7 +15,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Hides, restores and reads reviews for the moderation. Each change is announced once, so that the averages follow.
+ * Hides, restores, erases and reads reviews for the moderation. Each change is announced once, so that the averages
+ * follow.
  */
 @Repository
 class ModeratedReviews implements ReviewModeration {
@@ -26,13 +27,16 @@ class ModeratedReviews implements ReviewModeration {
 
 	private final ReviewPhotos photos;
 
+	private final ReviewErasure erasure;
+
 	private final ApplicationEventPublisher events;
 
-	ModeratedReviews(JdbcClient jdbc, PublishedReviews reviews, ReviewPhotos photos,
+	ModeratedReviews(JdbcClient jdbc, PublishedReviews reviews, ReviewPhotos photos, ReviewErasure erasure,
 			ApplicationEventPublisher events) {
 		this.jdbc = jdbc;
 		this.reviews = reviews;
 		this.photos = photos;
+		this.erasure = erasure;
 		this.events = events;
 	}
 
@@ -70,6 +74,11 @@ class ModeratedReviews implements ReviewModeration {
 	@Override
 	public boolean restore(UUID reviewId) {
 		return change(reviewId, "HIDDEN", "PUBLISHED", ReviewPublished::new);
+	}
+
+	@Override
+	public void erase(UUID reviewId) {
+		erasure.erase(List.of(reviewId));
 	}
 
 	private boolean change(UUID reviewId, String from, String to, BiFunction<UUID, UUID, Object> event) {

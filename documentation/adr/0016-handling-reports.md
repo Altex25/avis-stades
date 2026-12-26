@@ -34,6 +34,16 @@ reasons, whether automated means were used and how to contest.
 - **Nothing is sent to `.invalid` addresses**, which belong to the accounts of the demo reviews.
 - **Deleted accounts and erased reviews.** The decisions of a deleted moderator stay without their name. Those about an erased review
   stay without their statement, which is about its author. Both are caught up at startup and each night.
+- **Administrators can delete any review for good** (US20, #124, 26 December 2026), reported or not, from their own space
+  (`/api/admin/reviews`). It is a decision like the others, `DELETED`, that the route of the moderators refuses: moderators hide,
+  which can be undone. A ground and an explanation are required.
+  - The journal keeps the date, the stadium, the ground and the administrator. It never gets the explanation, which is about the
+    author of a review that no longer exists: it only leaves in the e-mail to the author, who is advised to keep it.
+  - `ReviewRemoved` therefore carries what the author is told, since the review no longer exists when the e-mail is sent. Those who
+    reported are told through another event, `ReportedReviewRemoved`, so that they are never stored next to the author.
+  - **Accepted risk**: both events stay in `event_publication` until the e-mail is sent. If it fails, the explanation stays there and
+    the author is not told, although the page says so: nothing sends an event again yet (ADR 0011, #22).
+  - Administrators delete their own reviews from « Mes avis », like any author (ADR 0014).
 - **The pages of the team are loaded on demand**: they weighed on everyone's first visit.
 
 ## Consequences
@@ -46,6 +56,11 @@ reasons, whether automated means were used and how to contest.
 - The queue is split by position: a review handled by a colleague between two pages makes the next page skip one, which comes back
   when the list is opened again. The same holds for the public list when a review is hidden (ADR 0013). Accepted, as both are rare
   and nothing is lost.
+- Deleting frees the visit: the author may publish about it again at once, while a hidden review prevents it. Against someone who
+  insists, hiding protects better.
+- After a backup is restored, the reviews deleted since come back: delete them again from the lines `Decision … about review …:
+  DELETED` of the log.
+- If the author of a deleted review contests, the association has to ask for the e-mail: nothing else holds the explanation.
 - No retention period is set yet for the journal (#27).
 - Replaying the script of the demo reviews publishes again a demo review that was hidden.
 - The recette instance is off at night: the reminder leaves only when it is on at 8.

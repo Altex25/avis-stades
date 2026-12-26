@@ -81,6 +81,12 @@ export class StadiumReviews {
     return this.session.loaded() && !isOwnReview(review, this.session.user());
   }
 
+  /** Whether this user may delete the review as an administrator: authors delete theirs from « Mes avis ». */
+  protected deletable(review: Review): boolean {
+    const user = this.session.user();
+    return user?.role === 'ADMIN' && !isOwnReview(review, user);
+  }
+
   /** Asks for the next page, or again for the one that failed; ignored while a page is on its way. */
   protected loadNext(): void {
     this.requests.next();

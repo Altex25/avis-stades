@@ -32,7 +32,9 @@ import fr.nomadesduballon.avisstades.moderation.DecisionNotices;
 import fr.nomadesduballon.avisstades.moderation.DecisionNotices.Notice;
 import fr.nomadesduballon.avisstades.moderation.DecisionOutcome;
 import fr.nomadesduballon.avisstades.moderation.ReportReason;
+import fr.nomadesduballon.avisstades.moderation.ReportedReviewRemoved;
 import fr.nomadesduballon.avisstades.moderation.ReviewModerated;
+import fr.nomadesduballon.avisstades.moderation.ReviewRemoved;
 import fr.nomadesduballon.avisstades.moderation.ReviewReported;
 import fr.nomadesduballon.avisstades.users.AccountContacts;
 import fr.nomadesduballon.avisstades.users.AccountContacts.Contact;
@@ -81,7 +83,11 @@ class EmailConnectionTests {
 		publish(new ReviewReported(MEMBER, STADIUM, ReportReason.FAKE, Instant.now()), 2, free);
 		publish(new ReviewModerated(DECISION), 4, free);
 
-		assertThat(free).hasSize(4).containsOnly(true);
+		publish(new ReviewRemoved(DECISION, MEMBER, STADIUM, LocalDate.of(2026, 11, 9), ReportReason.FAKE, "Faux.",
+				Instant.now(), true), 5, free);
+		publish(new ReportedReviewRemoved(DECISION, STADIUM, List.of(MEMBER)), 6, free);
+
+		assertThat(free).hasSize(6).containsOnly(true);
 	}
 
 	private void publish(Object event, int emailsSoFar, Queue<Boolean> sent) {

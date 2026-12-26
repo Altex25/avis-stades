@@ -26,7 +26,7 @@ export function sinceText(instant: string, now = new Date()): string {
   return days === 1 ? 'hier' : `il y a ${days} jours`;
 }
 
-/** « Gardé », « Masqué · propos injurieux » or « Rétabli ». */
+/** « Gardé », « Masqué · propos injurieux », « Rétabli » or « Supprimé · propos injurieux ». */
 export function outcomeText({ outcome, ground }: Pick<Decision, 'outcome' | 'ground'>): string {
   switch (outcome) {
     case 'KEPT':
@@ -35,6 +35,8 @@ export function outcomeText({ outcome, ground }: Pick<Decision, 'outcome' | 'gro
       return ground ? `Masqué · ${reasonLabel(ground).toLowerCase()}` : 'Masqué';
     case 'RESTORED':
       return 'Rétabli';
+    case 'DELETED':
+      return ground ? `Supprimé · ${reasonLabel(ground).toLowerCase()}` : 'Supprimé';
   }
 }
 

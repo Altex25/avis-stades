@@ -11,7 +11,7 @@ import { Component, ElementRef, input, viewChild } from '@angular/core';
       (close)="answer()"
       class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-transparent p-5 text-slate-900 shadow-xl backdrop:bg-slate-900/50"
     >
-      <h2 [id]="name() + '-title'" class="text-xl font-semibold">{{ question() }}</h2>
+      <h2 [id]="name() + '-title'" class="text-xl font-semibold wrap-anywhere">{{ question() }}</h2>
       <p [id]="name() + '-text'" class="mt-2 text-slate-700">{{ consequence() }}</p>
       <div class="mt-5 flex flex-wrap gap-2">
         <button type="button" autofocus (click)="dialog.close()" class="btn-primary">

@@ -32,7 +32,9 @@ import fr.nomadesduballon.avisstades.moderation.DecisionNotices;
 import fr.nomadesduballon.avisstades.moderation.DecisionNotices.Notice;
 import fr.nomadesduballon.avisstades.moderation.DecisionOutcome;
 import fr.nomadesduballon.avisstades.moderation.ReportReason;
+import fr.nomadesduballon.avisstades.moderation.ReportedReviewRemoved;
 import fr.nomadesduballon.avisstades.moderation.ReviewModerated;
+import fr.nomadesduballon.avisstades.moderation.ReviewRemoved;
 import fr.nomadesduballon.avisstades.stadiums.StadiumDirectory;
 import fr.nomadesduballon.avisstades.users.AccountContacts;
 import fr.nomadesduballon.avisstades.users.AccountContacts.Contact;
@@ -193,6 +195,63 @@ class ModerationEmailsTests {
 		emails.tellTheReporters(new ReviewModerated(DECISION));
 
 		verifyNoInteractions(mailSender);
+	}
+
+	@Test
+	void tellsTheAuthorWhyTheReviewIsDeleted() {
+		emails(0).tellTheAuthor(removed(false));
+
+		SimpleMailMessage message = sent(1).getFirst();
+		assertThat(message.getTo()).containsExactly("marc@example.org");
+		assertThat(message.getSubject()).isEqualTo("Avis Stades, Les Nomades du Ballon : votre avis a été supprimé");
+		assertThat(message.getText()).isEqualTo(
+				"""
+						Bonjour Marc,
+
+						Le 26 décembre 2026 à 10 h 15, un administrateur de l'association a supprimé votre avis sur ce stade : San Siro (visite du 9 novembre 2026).
+
+						Motif : propos injurieux. Il enfreint nos conditions d'utilisation, partie « Avis publiés » : https://example.org/avis-stades/conditions-utilisation
+						Explication de l'association : Insulte le personnel.
+
+						Cette décision a été prise par une personne, sans outil automatique. Votre avis et ses photos sont effacés et ne comptent plus dans les moyennes. Cette suppression est définitive.
+
+						L'association ne garde pas cette explication : conservez ce message. Si vous n'êtes pas d'accord, écrivez au bureau de l'association. Vous pouvez aussi saisir la justice.
+
+						Les Nomades du Ballon
+						""");
+	}
+
+	@Test
+	void tellsTheAuthorThatADeletionFollowsAReport() {
+		emails.tellTheAuthor(removed(true));
+
+		assertThat(sent(1).getFirst().getText())
+			.contains("Cette décision a été prise par une personne, à la suite d'un signalement, sans outil automatique.");
+	}
+
+	@Test
+	void tellsEachReporterThatTheReviewIsDeleted(CapturedOutput output) {
+		doThrow(new MailSendException("Refused julien@example.org")).when(mailSender)
+			.send(argThat((SimpleMailMessage message) -> message != null
+					&& "julien@example.org".equals(message.getTo()[0])));
+
+		assertThatNoException().isThrownBy(() -> emails
+			.tellTheReporters(new ReportedReviewRemoved(DECISION, STADIUM, List.of(JULIEN, LEA, UUID.randomUUID()))));
+
+		assertThat(sent(2).getLast().getText()).contains("Bonjour Lea").contains("a décidé de le supprimer.")
+			.doesNotContain("Insulte");
+		assertThat(output.getAll()).contains(DECISION.toString()).doesNotContain("julien@example.org");
+	}
+
+	@Test
+	void keepsTheExplanationOutOfTheLogs() {
+		assertThat(removed(true)).hasToString(
+				"ReviewRemoved[decisionId=" + DECISION + "]");
+	}
+
+	private static ReviewRemoved removed(boolean reported) {
+		return new ReviewRemoved(DECISION, AUTHOR, STADIUM, LocalDate.of(2026, 11, 9), ReportReason.OFFENSIVE,
+				"Insulte le personnel.", Instant.parse("2026-12-26T09:15:00Z"), reported);
 	}
 
 	private void decided(DecisionOutcome outcome, ReportReason ground, String statement, UUID... reporters) {

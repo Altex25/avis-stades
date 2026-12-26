@@ -18,6 +18,7 @@ describe('moderation labels', () => {
       'Masqué · propos injurieux',
     );
     expect(outcomeText({ outcome: 'RESTORED', ground: null })).toBe('Rétabli');
+    expect(outcomeText({ outcome: 'DELETED', ground: 'FAKE' })).toBe('Supprimé · faux avis');
   });
 
   it('counts the reasons', () => {

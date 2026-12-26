@@ -7,10 +7,10 @@ import fr.nomadesduballon.avisstades.PlainText;
 import fr.nomadesduballon.avisstades.moderation.InvalidDecisionException.FieldError;
 
 /**
- * Decision that follows every rule. Only {@link #from} creates one from what a moderator sends.
+ * Decision that follows every rule. Only {@link #from} and {@link #deletion} create one from what is sent.
  *
  * @param outcome what is decided
- * @param ground rule that a hidden review breaks, null otherwise
+ * @param ground rule that a hidden or deleted review breaks, null otherwise
  * @param statement explanation, or null when a review is kept without a word
  */
 record NewDecision(DecisionOutcome outcome, ReportReason ground, String statement) {
@@ -27,15 +27,31 @@ record NewDecision(DecisionOutcome outcome, ReportReason ground, String statemen
 		if (outcome == null) {
 			errors.add(new FieldError("outcome", "required"));
 		}
-		else if (outcome == DecisionOutcome.HIDDEN && submission.ground() == null) {
-			errors.add(new FieldError("ground", "required"));
+		else if (outcome == DecisionOutcome.DELETED) {
+			errors.add(new FieldError("outcome", "invalid"));
 		}
 		else if (outcome != DecisionOutcome.HIDDEN && submission.ground() != null) {
 			errors.add(new FieldError("ground", "invalid"));
 		}
-		String statement = PlainText.clean(submission.statement());
+		return checked(outcome, submission.ground(), submission.statement(), errors);
+	}
+
+	/**
+	 * Checks what an administrator sends to delete a review.
+	 * @throws InvalidDecisionException with every invalid field
+	 */
+	static NewDecision deletion(ReportReason ground, String statement) {
+		return checked(DecisionOutcome.DELETED, ground, statement, new ArrayList<>());
+	}
+
+	private static NewDecision checked(DecisionOutcome outcome, ReportReason ground, String given,
+			List<FieldError> errors) {
+		if (ground == null && (outcome == DecisionOutcome.HIDDEN || outcome == DecisionOutcome.DELETED)) {
+			errors.add(new FieldError("ground", "required"));
+		}
+		String statement = PlainText.clean(given);
 		if (statement == null) {
-			if (outcome == DecisionOutcome.HIDDEN || outcome == DecisionOutcome.RESTORED) {
+			if (outcome != null && outcome != DecisionOutcome.KEPT) {
 				errors.add(new FieldError("statement", "required"));
 			}
 		}
@@ -48,7 +64,7 @@ record NewDecision(DecisionOutcome outcome, ReportReason ground, String statemen
 		if (!errors.isEmpty()) {
 			throw new InvalidDecisionException(errors);
 		}
-		return new NewDecision(outcome, submission.ground(), statement);
+		return new NewDecision(outcome, ground, statement);
 	}
 
 }

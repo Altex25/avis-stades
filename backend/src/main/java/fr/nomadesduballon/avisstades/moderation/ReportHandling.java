@@ -69,6 +69,7 @@ class ReportHandling {
 			case KEPT -> !review.hidden() && closeReports(reviewId, id, submission.pendingReports());
 			case HIDDEN -> closeReports(reviewId, id, submission.pendingReports()) && reviews.hide(reviewId);
 			case RESTORED -> reviews.restore(reviewId);
+			case DELETED -> false;
 		};
 		if (!upToDate) {
 			throw new OutdatedDecisionException();

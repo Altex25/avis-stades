@@ -99,6 +99,16 @@ class Reports implements ModerationQueue {
 				""").param("decision", decision).query(UUID.class).list();
 	}
 
+	/**
+	 * Members whose report about this review still waits for a decision, from the oldest; deleted accounts are left out.
+	 */
+	List<UUID> openReportersOf(UUID review) {
+		return jdbc.sql("""
+				SELECT reporter_id FROM report WHERE review_id = :review AND status = 'PENDING' AND reporter_id IS NOT NULL
+				ORDER BY created_at, id
+				""").param("review", review).query(UUID.class).list();
+	}
+
 	int openCount() {
 		return jdbc.sql("SELECT count(DISTINCT review_id) FROM report WHERE status = 'PENDING'")
 			.query(Integer.class)

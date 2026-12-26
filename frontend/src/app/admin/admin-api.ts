@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, firstValueFrom } from 'rxjs';
 import { AccountRole, Session } from '../account/session';
+import { ReportReason, Review } from '../reviews/review-api';
 import { StadiumPhoto, StadiumSummary } from '../stadiums/stadium-api';
 
 /** Account as administrators see it, with a masked address. */
@@ -50,9 +51,36 @@ export interface AdminStadium {
 /** Who took a stadium photo, how it may be used and how the banner cuts it. */
 export type StadiumPhotoCredit = Pick<StadiumPhoto, 'author' | 'licence' | 'source' | 'framing'>;
 
+/** Review that an administrator may delete, reported or not. */
+export interface AdminReview {
+  review: Review & { hidden: boolean };
+  stadium: { slug: string; name: string };
+  /** Whether the administrator wrote it, and so deletes it as an author. */
+  own: boolean;
+  pendingReports: number;
+}
+
+/** Why a review is deleted, for its author. */
+export interface ReviewDeletion {
+  ground: ReportReason;
+  statement: string;
+}
+
 /** Code of an API problem detail, if any. */
 export function problemCode(error: unknown): string | undefined {
   return error instanceof HttpErrorResponse ? error.error?.code : undefined;
+}
+
+/** What to do about a refused action that keeps the entry, or the general failure of this action. */
+export function refusalText(error: unknown, general: string): string {
+  switch (error instanceof HttpErrorResponse ? error.status : 0) {
+    case 403:
+      return 'Votre session a expiré ou a perdu ses droits. Votre saisie est conservée : connectez-vous dans un nouvel onglet, puis réessayez.';
+    case 401:
+      return 'Votre code est à confirmer de nouveau. Votre saisie est conservée : ouvrez « Administration » dans un nouvel onglet, saisissez le code, puis réessayez.';
+    default:
+      return general;
+  }
 }
 
 /**
@@ -112,6 +140,16 @@ export class AdminApi {
 
   removePhoto(slug: string): Promise<AdminStadium> {
     return firstValueFrom(this.http.delete<AdminStadium>(`${this.stadiumAddress(slug)}/photo`));
+  }
+
+  review(id: string): Promise<AdminReview> {
+    return this.request(this.http.get<AdminReview>(`api/admin/reviews/${encodeURIComponent(id)}`));
+  }
+
+  async deleteReview(id: string, reasons: ReviewDeletion): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`api/admin/reviews/${encodeURIComponent(id)}/deletion`, reasons),
+    );
   }
 
   private stadiumAddress(slug: string): string {

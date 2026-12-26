@@ -9,10 +9,10 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
- * Turns refused requests of moderators into problem details that do not echo what was sent. Invalid fields are
- * listed in the {@code errors} property, and the other refusals have a stable {@code code}.
+ * Turns refused requests of moderators and administrators into problem details that do not echo what was sent. Invalid
+ * fields are listed in the {@code errors} property, and the other refusals have a stable {@code code}.
  */
-@RestControllerAdvice(assignableTypes = ModerationController.class)
+@RestControllerAdvice(assignableTypes = { ModerationController.class, AdminReviewsController.class })
 class ModerationErrors {
 
 	@ExceptionHandler({ HandlerMethodValidationException.class, MethodArgumentTypeMismatchException.class,
