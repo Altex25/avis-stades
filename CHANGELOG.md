@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.5.0](https://github.com/Altex25/avis-stades/compare/v0.3.0...v0.5.0) (2026-12-26)
+
+
+### Features
+
+* add photos to a review ([#19](https://github.com/Altex25/avis-stades/issues/19)) ([5f33f4e](https://github.com/Altex25/avis-stades/commit/5f33f4e77587177edd6e90f6fd661f81e2a50430))
+* add photos to a review ([#19](https://github.com/Altex25/avis-stades/issues/19)) ([3616467](https://github.com/Altex25/avis-stades/commit/3616467a89841de67cb6ff8ed397da61f0af1a59))
+* add the second division migration and its tests ([#125](https://github.com/Altex25/avis-stades/issues/125)) ([86ebd87](https://github.com/Altex25/avis-stades/commit/86ebd8703f492309ef138ad5bc81653bd6a06475))
+* add the stadiums of the French second division ([#125](https://github.com/Altex25/avis-stades/issues/125)) ([65abc8e](https://github.com/Altex25/avis-stades/commit/65abc8e748b367390a6c0191df219447f9294224))
+* add the stadiums of the French second division ([#125](https://github.com/Altex25/avis-stades/issues/125)) ([20e58d2](https://github.com/Altex25/avis-stades/commit/20e58d23ae08607ccb1663b616d9a4a3c04395c1))
+* let administrators add a photo to a stadium ([#120](https://github.com/Altex25/avis-stades/issues/120)) ([4ae0222](https://github.com/Altex25/avis-stades/commit/4ae02220bf6413b7dc92889a99e24bab84c7e41e))
+* let administrators add a photo to a stadium ([#120](https://github.com/Altex25/avis-stades/issues/120)) ([51b27f9](https://github.com/Altex25/avis-stades/commit/51b27f99a1f6543ef076f25657c9d2dd08037df2))
+* let administrators delete any review ([#124](https://github.com/Altex25/avis-stades/issues/124)) ([ed1d125](https://github.com/Altex25/avis-stades/commit/ed1d12502d979150561b76d8eb61f89e71d02475))
+* let administrators delete any review ([#124](https://github.com/Altex25/avis-stades/issues/124)) ([75983e0](https://github.com/Altex25/avis-stades/commit/75983e03300ff8fa7571e172e1187c7cda24e517))
+* let members find and delete their reviews ([#20](https://github.com/Altex25/avis-stades/issues/20)) ([dc88dba](https://github.com/Altex25/avis-stades/commit/dc88dba7f89007f59af9bf5209454e74319adc91))
+* let members find and delete their reviews ([#20](https://github.com/Altex25/avis-stades/issues/20)) ([6b8c770](https://github.com/Altex25/avis-stades/commit/6b8c770ddf7434f1f554e1e2662539e3d7cea658))
+* let members report a review ([#17](https://github.com/Altex25/avis-stades/issues/17)) ([584baa5](https://github.com/Altex25/avis-stades/commit/584baa5a878a8d26b1376bf21141c701ef6b6224))
+* let members report a review ([#17](https://github.com/Altex25/avis-stades/issues/17)) ([72a86f5](https://github.com/Altex25/avis-stades/commit/72a86f571e3d9e6c996c418ab7ae977a99caa036))
+* let moderators handle reports ([#18](https://github.com/Altex25/avis-stades/issues/18)) ([6551132](https://github.com/Altex25/avis-stades/commit/655113297f588f31349875ba8a73d617f7c73d41))
+* let moderators handle reports ([#18](https://github.com/Altex25/avis-stades/issues/18)) ([93251e3](https://github.com/Altex25/avis-stades/commit/93251e38f89c968197e66ecab5620cf7875baf18))
+* search stadiums by name, city, country or club ([#13](https://github.com/Altex25/avis-stades/issues/13)) ([406da0a](https://github.com/Altex25/avis-stades/commit/406da0af60e11af31658537445d577c220f39e68))
+* search stadiums by name, city, country or club ([#13](https://github.com/Altex25/avis-stades/issues/13)) ([fae0f92](https://github.com/Altex25/avis-stades/commit/fae0f92f911c61937cef204979ea1a672d9ab1b5))
+* show ratings, costs and reviews on the stadium page ([#14](https://github.com/Altex25/avis-stades/issues/14)) ([ca3066e](https://github.com/Altex25/avis-stades/commit/ca3066e16d33b25d336eb5266614a5dd8bcc5344))
+* show ratings, costs and reviews on the stadium page ([#14](https://github.com/Altex25/avis-stades/issues/14)) ([d27cef6](https://github.com/Altex25/avis-stades/commit/d27cef634a2c21583b8e57b0d7857d27313b85c7))
+* submit a review with ratings and costs ([#15](https://github.com/Altex25/avis-stades/issues/15)) ([b9ac0da](https://github.com/Altex25/avis-stades/commit/b9ac0dacc5280ceb95ccb7ac7a316074a4b318ba))
+* submit a review with ratings and costs ([#15](https://github.com/Altex25/avis-stades/issues/15)) ([93d66b1](https://github.com/Altex25/avis-stades/commit/93d66b19ccf3198b4d37c30d62f69f5183993a1a))
+
+
+### Bug Fixes
+
+* compute the end of the review list without overflow ([#20](https://github.com/Altex25/avis-stades/issues/20)) ([7a2d630](https://github.com/Altex25/avis-stades/commit/7a2d630aa5a5c1f9e4f2a832e315fbb4c45a2869))
+* name the hidden photo field of a stadium ([#120](https://github.com/Altex25/avis-stades/issues/120)) ([53c9d60](https://github.com/Altex25/avis-stades/commit/53c9d6084d81ee424235dd4b370e756eaaa5bf6e))
+* restrict the shipped cwebp to the application ([#19](https://github.com/Altex25/avis-stades/issues/19)) ([a960906](https://github.com/Altex25/avis-stades/commit/a9609066c495c642003ae211fe3ecdeb2141445a))
+* secure registration links and free the database while e-mails are sent ([#122](https://github.com/Altex25/avis-stades/issues/122)) ([5c19224](https://github.com/Altex25/avis-stades/commit/5c19224cd88f4f26389302547315dc8da3245dce))
+* secure registration links and free the database while e-mails are sent ([#122](https://github.com/Altex25/avis-stades/issues/122)) ([fbf580b](https://github.com/Altex25/avis-stades/commit/fbf580bad7471e60c9229d07c14778207de1074a))
+
+
+### Miscellaneous
+
+* leave the stadium models out of the search feature ([#13](https://github.com/Altex25/avis-stades/issues/13)) ([32450b9](https://github.com/Altex25/avis-stades/commit/32450b98f1d678b70d2782f12a24bdfe294036e6))
+
 ## [0.3.0](https://github.com/Altex25/avis-stades/compare/v0.2.0...v0.3.0) (2026-12-24)
 
 
