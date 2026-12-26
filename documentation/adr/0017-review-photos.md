@@ -31,9 +31,17 @@ heavy for the 512 MiB of the recette instance: opening one of 48 megapixels took
 - **Each photo has a description or is declared decorative.** Nothing can be sent without this choice.
 - **Files disappear with their review.** What was missed is erased at startup and each night: files older than a day that no module
   uses. If a module cannot tell, nothing is erased.
+- **An empty or badly restored database should not erase the photos** (#23). Nothing is erased, and an error is logged, when the
+  database knows none of the stored photos, or when more than twenty of them, and more than a quarter, are unknown to it. These figures
+  are a choice: what the cleanup has to erase is only what a failure left behind. In the same way, the reviews left without account are
+  kept when none of their authors has an account.
 
 ## Consequences
 
+- This protection is partial. Twenty unknown photos or fewer are erased as soon as the database knows one, and the photos of reviews
+  are not told apart from those of stadiums. The restore procedure of the README comes first, and photos have no backup yet (#135).
+- When the cleanup refuses to erase, photos deleted by their author during a failure of the storage stay in the private bucket, out of
+  reach, until someone reads the error, checks the database and raises `app.photos.cleanup-few` for one restart.
 - A published review cannot receive photos, and moderators hide a whole review, not one photo.
 - The thumbnail of a hidden review can be read for an hour at most by someone who kept its address.
 - Dependabot does not follow `cwebp`: its version is to be compared with the published one at each release.
