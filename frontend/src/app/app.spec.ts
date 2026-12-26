@@ -315,6 +315,7 @@ describe('App', () => {
       country: 'Italie',
       clubs: ['AC Milan', 'Inter Milan'],
       capacity: 75817,
+      photo: null,
     });
     await navigation;
     await fixture.whenStable();

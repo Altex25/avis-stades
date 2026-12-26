@@ -15,26 +15,13 @@ import {
   switchMap,
 } from 'rxjs';
 import { StadiumApi, StadiumSummary } from '../stadiums/stadium-api';
+import { LONGEST_QUERY, toQuery } from '../stadiums/stadium-query';
 
-const MIN_LENGTH = 2;
-const MAX_LENGTH = 100;
 const TYPING_PAUSE = 250;
 
 interface Results {
   query: string;
   stadiums: StadiumSummary[] | null;
-}
-
-/**
- * Search really sent for a typed text: trimmed, cut to the length the API accepts without splitting a character in
- * two, empty when too short.
- */
-function toQuery(typed: string): string {
-  const query = typed
-    .trim()
-    .slice(0, MAX_LENGTH)
-    .replace(/[\uD800-\uDBFF]$/, '');
-  return query.length < MIN_LENGTH ? '' : query;
 }
 
 /**
@@ -55,7 +42,7 @@ export class Home {
   private readonly retries = new Subject<void>();
   private readonly searchField = viewChild.required<ElementRef<HTMLInputElement>>('searchField');
 
-  protected readonly maxLength = MAX_LENGTH;
+  protected readonly maxLength = LONGEST_QUERY;
   protected readonly typed = signal('');
   protected readonly results = signal<Results | null>(null);
   protected readonly failed = computed(() => this.results()?.stadiums === null);

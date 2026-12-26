@@ -76,6 +76,7 @@ class PhotoStoreTests {
 
 		assertThat(store.thumbnail(key).orElseThrow().getQuery()).contains("X-Amz-Expires=3600");
 		assertThat(store.full(key).orElseThrow().getQuery()).contains("X-Amz-Expires=300");
+		assertThat(store.full(key, Duration.ofHours(1)).orElseThrow().getQuery()).contains("X-Amz-Expires=3600");
 	}
 
 	@Test
@@ -101,7 +102,7 @@ class PhotoStoreTests {
 	void failsClearlyWithoutStorage() {
 		S3Storage none = new S3Storage(new StorageProperties("", "", "", "", ""));
 		PhotoConverter converter = mock(PhotoConverter.class);
-		when(converter.convert(any())).thenReturn(new ConvertedPhoto(new byte[1], new byte[1], 1, 1));
+		when(converter.convert(any(), any())).thenReturn(new ConvertedPhoto(new byte[1], new byte[1], 1, 1));
 		StoredPhotos photos = new StoredPhotos(converter, none);
 
 		assertThatExceptionOfType(PhotosUnavailableException.class).isThrownBy(() -> photos.store(new byte[1]));
@@ -113,7 +114,7 @@ class PhotoStoreTests {
 	void leavesNoHalfStoredPhoto() {
 		S3Storage storage = mock(S3Storage.class);
 		PhotoConverter converter = mock(PhotoConverter.class);
-		when(converter.convert(any())).thenReturn(new ConvertedPhoto(new byte[1], new byte[1], 1, 1));
+		when(converter.convert(any(), any())).thenReturn(new ConvertedPhoto(new byte[1], new byte[1], 1, 1));
 		doThrow(new PhotosUnavailableException("down")).when(storage).put(endsWith("large.webp"), any());
 
 		assertThatExceptionOfType(PhotosUnavailableException.class)

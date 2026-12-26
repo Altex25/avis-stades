@@ -5,7 +5,8 @@ import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angula
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
 import { PageTitleStrategy } from '../shell/page-title-strategy';
-import { StadiumDetails } from './stadium-api';
+import { AccountRole, Session } from '../account/session';
+import { StadiumDetails, StadiumPhoto } from './stadium-api';
 
 describe('StadiumPage', () => {
   let http: HttpTestingController;
@@ -19,6 +20,15 @@ describe('StadiumPage', () => {
     country: 'France',
     clubs: ['RC Lens'],
     capacity: 38223,
+    photo: null,
+  };
+  const photo: StadiumPhoto = {
+    small: 'https://photos.test/small.webp?signed',
+    large: 'https://photos.test/large.webp?signed',
+    framing: 'TOP',
+    author: 'Marie Dupont',
+    licence: 'CC_BY_SA_4_0',
+    source: 'https://example.org/lens',
   };
 
   beforeEach(() => {
@@ -137,6 +147,73 @@ describe('StadiumPage', () => {
     expect(page.querySelector('[role=alert]')).toBeNull();
     expect(page.textContent).toContain('Accessibilité PMR');
   });
+
+  it('keeps the current header without a photo', async () => {
+    const page = await openWithoutReview(bollaert);
+
+    expect(page.querySelector('img')).toBeNull();
+    expect(page.querySelector('app-stadium-banner')).toBeNull();
+    expect(page.textContent).not.toContain('Photo :');
+  });
+
+  it('shows the photo as a decorative banner', async () => {
+    const page = await openWithoutReview({ ...bollaert, photo });
+
+    const banner = page.querySelector('app-stadium-banner')!;
+    expect(banner.querySelector('img')!.getAttribute('alt')).toBe('');
+    expect(text(banner.querySelector('h1'))).toBe('Stade Bollaert-Delelis');
+    expect(text(banner)).toContain('Lens, France · RC Lens · 38 223 places');
+    expect(text(banner)).toContain('Donner mon avis');
+    expect(text(banner)).toContain('Photo : Marie Dupont, CC BY-SA 4.0, recadrée');
+    expectWayBack(banner as HTMLElement);
+    expect(page.querySelectorAll('h1')).toHaveLength(1);
+  });
+
+  it('gives a lighter photo to phones', async () => {
+    const page = await openWithoutReview({ ...bollaert, photo });
+
+    const image = page.querySelector('img')!;
+    expect(image.getAttribute('src')).toBe(photo.small);
+    expect(image.className).toContain('object-top');
+    const wide = page.querySelector('picture source')!;
+    expect(wide.getAttribute('srcset')).toBe(photo.large);
+    expect(wide.getAttribute('media')).toBe('(min-width: 768px)');
+  });
+
+  it('keeps the heading readable when the photo fails', async () => {
+    const page = await openWithoutReview({ ...bollaert, photo });
+
+    page.querySelector('img')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+
+    expect(page.querySelector('img')).toBeNull();
+    expect(text(page.querySelector('app-stadium-banner h1'))).toBe('Stade Bollaert-Delelis');
+  });
+
+  it('shows no broken image without storage', async () => {
+    const page = await openWithoutReview({
+      ...bollaert,
+      photo: { ...photo, small: null, large: null },
+    });
+
+    expect(page.querySelector('img')).toBeNull();
+    expect(page.querySelector('app-stadium-banner h1')).not.toBeNull();
+  });
+
+  for (const role of [null, 'MEMBER', 'MODERATOR', 'ADMIN'] as (AccountRole | null)[]) {
+    it(`offers to edit the page to administrators only: ${role ?? 'visitor'}`, async () => {
+      const user = role && { pseudo: 'karim', role, secondFactor: false };
+      vi.spyOn(TestBed.inject(Session), 'user').mockReturnValue(user as never);
+      const page = await openWithoutReview(bollaert);
+
+      const link = Array.from(page.querySelectorAll('a')).find(
+        (candidate) => text(candidate) === 'Modifier la page du stade',
+      );
+      expect(link?.getAttribute('href')).toBe(
+        role === 'ADMIN' ? '/administration/stades/stade-bollaert-delelis' : undefined,
+      );
+    });
+  }
 
   it('says when the stadium is unknown', async () => {
     const page = await open('inconnu', null, 404);

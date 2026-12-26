@@ -1,0 +1,195 @@
+<p class="mt-6">
+  <a routerLink="/administration/stades" class="btn-secondary"
+    ><span aria-hidden="true">← </span>Tous les stades</a
+  >
+</p>
+@if (stadium(); as current) {
+  <div class="mt-4 max-w-2xl">
+    <h2 class="text-xl font-bold wrap-anywhere">{{ current.name }}</h2>
+    <p class="mt-1 text-slate-700">{{ current.city }}, {{ current.country }}</p>
+    <p class="mt-3">
+      <a [routerLink]="['/stades', current.slug]" class="btn-secondary">Voir la fiche</a>
+    </p>
+
+    @if (message(); as shown) {
+      <p
+        #message
+        [attr.role]="shown.failure ? 'alert' : 'status'"
+        tabindex="-1"
+        class="mt-6"
+        [class]="shown.failure ? 'error-summary font-semibold text-red-800' : 'success-notice'"
+      >
+        {{ shown.text }}
+      </p>
+    }
+    @if (summarized() && listed().length > 0) {
+      <app-error-summary [errors]="listed()" />
+    }
+
+    <h3 class="mt-8 text-lg font-semibold">Photo du stade</h3>
+    <p class="mt-1 text-sm text-slate-700">
+      {{
+        current.lastChange ? changeText(current.lastChange) : "Ce stade n'a pas encore de photo."
+      }}
+    </p>
+
+    <form class="mt-4" novalidate (submit)="save($event)">
+      <div [attr.inert]="saving() ? '' : null">
+        <p id="photo-file-hint" class="field-hint">
+          {{ current.photo ? '' : 'Obligatoire. ' }}Photo horizontale d'au moins 1 200 pixels de
+          large, JPEG, PNG ou WebP, 10 Mo au plus. Sa position GPS est retirée avant l'envoi.
+        </p>
+        <button
+          type="button"
+          id="choose-photo"
+          (click)="preparing() || picker.click()"
+          [attr.aria-disabled]="preparing() ? 'true' : null"
+          [attr.aria-describedby]="describedBy('photo', 'photo-file', 'photo-file-hint')"
+          class="btn-secondary mt-2"
+        >
+          {{ preview() ? 'Changer de photo' : 'Choisir une photo' }}
+        </button>
+        <input
+          #picker
+          type="file"
+          hidden
+          aria-label="Photo du stade"
+          [accept]="acceptedTypes"
+          (change)="choose(picker)"
+        />
+        @if (errors().photo; as error) {
+          <p id="photo-file-error" [attr.role]="refusal() ? 'alert' : null" class="field-error">
+            {{ error }}
+          </p>
+        }
+        <p role="status" class="mt-2 text-sm text-slate-700">{{ progress() }}</p>
+
+        <fieldset class="mt-4">
+          <legend class="field-label">Partie de la photo à garder</legend>
+          <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+            @for (option of framings; track option.framing) {
+              <label class="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="photo-framing"
+                  [id]="'photo-framing-' + option.framing"
+                  [checked]="entry().framing === option.framing"
+                  (change)="edit({ framing: option.framing })"
+                  class="size-[18px] accent-slate-900"
+                />
+                {{ option.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <label for="photo-author" class="field-label mt-5">Auteur de la photo (obligatoire)</label>
+        <input
+          id="photo-author"
+          type="text"
+          autocomplete="off"
+          [value]="entry().author"
+          (input)="edit({ author: valueOf($event) })"
+          [attr.aria-invalid]="errors().author ? 'true' : null"
+          [attr.aria-describedby]="describedBy('author', 'photo-author')"
+          class="field-input"
+        />
+        @if (errors().author; as error) {
+          <p id="photo-author-error" class="field-error">{{ error }}</p>
+        }
+
+        <label for="photo-licence" class="field-label mt-5">Licence (obligatoire)</label>
+        <p id="photo-licence-hint" class="field-hint">
+          N'utilisez pas une photo dont vous ne connaissez pas la licence.
+        </p>
+        <select
+          id="photo-licence"
+          (change)="editLicence($event)"
+          [attr.aria-invalid]="errors().licence ? 'true' : null"
+          [attr.aria-describedby]="describedBy('licence', 'photo-licence', 'photo-licence-hint')"
+          class="field-input bg-white"
+        >
+          <option value="" [selected]="entry().licence === ''">Choisir…</option>
+          @for (licence of licences; track licence[0]) {
+            <option [value]="licence[0]" [selected]="entry().licence === licence[0]">
+              {{ licence[1] }}
+            </option>
+          }
+        </select>
+        @if (errors().licence; as error) {
+          <p id="photo-licence-error" class="field-error">{{ error }}</p>
+        }
+
+        <label for="photo-source" class="field-label mt-5"
+          >Lien vers la source{{ sourceRequired() ? ' (obligatoire)' : '' }}</label
+        >
+        <p id="photo-source-hint" class="field-hint">
+          Adresse complète de la page où se trouve la photo, qui commence par https://. Obligatoire
+          pour une photo du domaine public ou sous licence Creative Commons.
+        </p>
+        <input
+          id="photo-source"
+          type="url"
+          autocomplete="off"
+          [value]="entry().source"
+          (input)="edit({ source: valueOf($event) })"
+          [attr.aria-invalid]="errors().source ? 'true' : null"
+          [attr.aria-describedby]="describedBy('source', 'photo-source', 'photo-source-hint')"
+          class="field-input"
+        />
+        @if (errors().source; as error) {
+          <p id="photo-source-error" class="field-error">{{ error }}</p>
+        }
+      </div>
+
+      @if (preview(); as address) {
+        <h3 class="mt-8 text-lg font-semibold">Aperçu</h3>
+        <app-banner-preview
+          [address]="address"
+          [name]="current.name"
+          [framingChosen]="entry().framing"
+          [credit]="credit()"
+        />
+      }
+
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <button type="submit" [attr.aria-disabled]="saving() ? 'true' : null" class="btn-primary">
+          Enregistrer
+        </button>
+        @if (current.photo) {
+          <button
+            type="button"
+            (click)="remove()"
+            [attr.aria-disabled]="saving() ? 'true' : null"
+            class="btn-danger-outline"
+          >
+            Retirer la photo
+          </button>
+        }
+      </div>
+      <p role="status" class="mt-2 text-sm text-slate-700">
+        {{ saving() ? 'Enregistrement en cours…' : '' }}
+      </p>
+    </form>
+  </div>
+} @else if (loadError(); as error) {
+  <p role="alert" class="mt-6 text-red-800">{{ error }}</p>
+} @else {
+  <p role="status" class="mt-6 text-slate-700">Chargement du stade…</p>
+}
+<app-confirm-dialog
+  #removal
+  name="removal"
+  question="Retirer la photo de ce stade ?"
+  consequence="La fiche reprendra son en-tête sans photo."
+  confirm="Retirer la photo"
+  cancel="Annuler"
+/>
+<app-confirm-dialog
+  #leaving
+  name="leave"
+  question="Quitter sans enregistrer ?"
+  consequence="Vos changements seront perdus."
+  confirm="Quitter sans enregistrer"
+  cancel="Continuer"
+/>

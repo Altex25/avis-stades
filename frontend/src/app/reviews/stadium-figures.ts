@@ -29,8 +29,9 @@ import { costLabel, criterionLabel, euros, ratingText } from './review-labels';
 const COMPUTATION_DELAY = 2000;
 
 /**
- * Averages of a stadium: accessibility first, then the other ratings and the average cost of a trip. Shows nothing
- * when the stadium has no review, and reads them once more when one has just been published. Its host has no box of its own: its blocks take their place in the grid of the page.
+ * Averages of a stadium: the ratings first, then the accessibility and the average cost of a trip. Shows nothing when
+ * the stadium has no review, and reads them once more when one has just been published. Its host has no box of its own:
+ * its blocks take their place in the grid of the page.
  */
 @Component({
   selector: 'app-stadium-figures',

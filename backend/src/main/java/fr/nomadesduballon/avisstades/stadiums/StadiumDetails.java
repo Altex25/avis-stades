@@ -13,7 +13,12 @@ import java.util.UUID;
  * @param country country, in French
  * @param clubs clubs playing there, by name; empty when there is none
  * @param capacity number of seats, or null when unknown
+ * @param photo photo chosen by the administrators, or null
  */
 record StadiumDetails(UUID id, String slug, String name, String city, String country, List<String> clubs,
-		Integer capacity) {
+		Integer capacity, StadiumPhoto photo) {
+
+	StadiumDetails with(StadiumPhoto newPhoto) {
+		return new StadiumDetails(id, slug, name, city, country, clubs, capacity, newPhoto);
+	}
 }

@@ -12,15 +12,16 @@ import {
 } from '@angular/core';
 import { FormField } from '@angular/forms/signals';
 import { PhotoFiles } from './photo-files';
-import { ACCEPTED_TYPES, PhotoRefusal, PhotoShrinker } from './photo-shrinker';
+import { ACCEPTED_TYPES, PhotoRefusal, PhotoShrinker } from '../photos/photo-shrinker';
 import { LONGEST_DESCRIPTION, MOST_PHOTOS, ReviewFields } from './review-draft';
 import { remainingText } from './review-labels';
 import { visibleError } from './review-steps';
 
-const REFUSALS: Record<PhotoRefusal['reason'], string> = {
+const UNREADABLE = "ce fichier n'est pas une image lisible.";
+
+const REFUSALS: Partial<Record<PhotoRefusal['reason'], string>> = {
   'wrong-type': "ce format n'est pas accepté. Choisissez une photo JPEG, PNG ou WebP.",
   'too-heavy': 'cette photo dépasse 10 Mo.',
-  unreadable: "ce fichier n'est pas une image lisible.",
 };
 
 /** Photos of a review: chosen on the device, reduced there one after the other, then described by the author. */
@@ -195,7 +196,7 @@ export class PhotosField {
           return;
         }
         const reason = error instanceof PhotoRefusal ? error.reason : 'unreadable';
-        refusals.push(`${file.name} : ${REFUSALS[reason]}`);
+        refusals.push(`${file.name} : ${REFUSALS[reason] ?? UNREADABLE}`);
       }
     }
     this.files().preparing.set(false);

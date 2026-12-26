@@ -26,7 +26,8 @@ import { StadiumLookup, stadiumHeading } from '../stadiums/stadium-resolver';
 import { CommentStep } from './comment-step';
 import { CostsStep } from './costs-step';
 import { ErrorSummary } from './error-summary';
-import { Leavable, LeaveDialog } from './leave-dialog';
+import { ConfirmDialog } from '../shell/confirm-dialog';
+import { Leavable } from '../shell/leave-guard';
 import { PhotoFiles } from './photo-files';
 import { RatingsStep } from './ratings-step';
 import { RecentPublication } from './recent-publication';
@@ -69,7 +70,7 @@ const REFUSALS: Record<Exclude<Refusal, 'other-account'>, string> = {
     CommentStep,
     CostsStep,
     ErrorSummary,
-    LeaveDialog,
+    ConfirmDialog,
     RatingsStep,
     RouterLink,
     SummaryStep,
@@ -95,7 +96,7 @@ export class ReviewForm implements Leavable {
   private readonly headingElement = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly errorSummary = viewChild(ErrorSummary);
   private readonly refusedElement = viewChild<ElementRef<HTMLElement>>('refused');
-  private readonly leaveDialog = viewChild(LeaveDialog);
+  private readonly leaveDialog = viewChild(ConfirmDialog);
 
   private readonly id = crypto.randomUUID();
   private readonly initialDepth = this.depth();

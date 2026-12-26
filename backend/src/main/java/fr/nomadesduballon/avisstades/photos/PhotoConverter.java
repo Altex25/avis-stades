@@ -32,8 +32,6 @@ class PhotoConverter {
 
 	private static final int LARGEST_SIDE = 1600;
 
-	private static final int SMALL_SIDE = 400;
-
 	private static final int LONGEST_SECONDS = 10;
 
 	private final CwebpProgram program;
@@ -54,10 +52,10 @@ class PhotoConverter {
 
 	/**
 	 * Converts a photo.
-	 * @throws InvalidPhotoException when it is not a JPEG within the limits
+	 * @throws InvalidPhotoException when it is not a JPEG within the limits, or does not suit the format
 	 * @throws PhotosUnavailableException when nothing can be converted for now
 	 */
-	ConvertedPhoto convert(byte[] jpeg) {
+	ConvertedPhoto convert(byte[] jpeg, PhotoFormat format) {
 		if (jpeg.length > LARGEST_FILE) {
 			throw new InvalidPhotoException("too-large");
 		}
@@ -67,24 +65,30 @@ class PhotoConverter {
 		if (width > LARGEST_SIDE || height > LARGEST_SIDE) {
 			throw new InvalidPhotoException("too-large");
 		}
+		if (format.landscape() && width <= height) {
+			throw new InvalidPhotoException("not-landscape");
+		}
+		if (width < format.smallestWidth()) {
+			throw new InvalidPhotoException("too-small");
+		}
 		String command = program.command().orElseThrow(() -> new PhotosUnavailableException("cwebp is missing"));
 		turn.acquireUninterruptibly();
 		try {
-			return convert(jpeg, command, width, height);
+			return convert(jpeg, command, width, height, String.valueOf(format.smallSide()));
 		}
 		finally {
 			turn.release();
 		}
 	}
 
-	private ConvertedPhoto convert(byte[] jpeg, String command, int width, int height) {
+	private ConvertedPhoto convert(byte[] jpeg, String command, int width, int height, String smallSide) {
 		Path directory = null;
 		try {
 			directory = Files.createTempDirectory(workspace, "photo-");
 			Path source = Files.write(directory.resolve("source.jpg"), jpeg);
-			List<String> reduction = Math.max(width, height) <= SMALL_SIDE ? List.of() : width >= height
-					? List.of("-resize", String.valueOf(SMALL_SIDE), "0")
-					: List.of("-resize", "0", String.valueOf(SMALL_SIDE));
+			List<String> reduction = Math.max(width, height) <= Integer.parseInt(smallSide) ? List.of() : width >= height
+					? List.of("-resize", smallSide, "0")
+					: List.of("-resize", "0", smallSide);
 			return new ConvertedPhoto(write(command, reduction, source, directory.resolve("small.webp")),
 					write(command, List.of(), source, directory.resolve("large.webp")), width, height);
 		}
@@ -159,7 +163,7 @@ class PhotoConverter {
 		}
 
 		/**
-		 * Thumbnail, 400 pixels at most.
+		 * Reduced photo, whose longest side is the one the format asks for, at most.
 		 */
 		byte[] small() {
 			return small;

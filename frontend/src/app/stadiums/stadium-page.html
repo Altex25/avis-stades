@@ -1,17 +1,35 @@
-<div class="mx-auto max-w-5xl pt-6 md:pt-10">
+<ng-template #header>
   <p>
     <a routerLink="/" class="btn-secondary"><span aria-hidden="true">← </span>Tous les stades</a>
   </p>
-  <h1 class="mt-4 text-2xl font-bold md:text-3xl">{{ heading() }}</h1>
+  <h1 class="mt-4 text-2xl font-bold wrap-anywhere md:text-3xl">{{ heading() }}</h1>
   @if (lookup().stadium; as stadium) {
-    <p class="mt-1 text-slate-700">{{ description(stadium) }}</p>
-    <p class="mt-4">
+    <p class="mt-1" [class.text-slate-700]="!stadium.photo">{{ description(stadium) }}</p>
+    <p class="mt-4 flex flex-wrap items-center gap-3">
       <a
         [routerLink]="['/stades', stadium.slug, 'avis']"
         class="btn-primary inline-block no-underline"
         >Donner mon avis</a
       >
+      @if (editable()) {
+        <a [routerLink]="['/administration', 'stades', stadium.slug]" class="btn-secondary"
+          >Modifier la page du stade</a
+        >
+      }
     </p>
+  }
+</ng-template>
+
+@if (lookup().stadium?.photo; as photo) {
+  <app-stadium-banner [photo]="photo">
+    <ng-container [ngTemplateOutlet]="header" />
+  </app-stadium-banner>
+}
+<div class="mx-auto max-w-5xl" [class]="lookup().stadium?.photo ? '' : 'pt-6 md:pt-10'">
+  @if (!lookup().stadium?.photo) {
+    <ng-container [ngTemplateOutlet]="header" />
+  }
+  @if (lookup().stadium; as stadium) {
     <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-10">
       <app-stadium-figures [stadiumId]="stadium.id" />
       <app-stadium-reviews [stadiumId]="stadium.id" [slug]="stadium.slug" />

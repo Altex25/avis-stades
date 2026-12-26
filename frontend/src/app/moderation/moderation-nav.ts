@@ -10,13 +10,13 @@ import { RouterLink } from '@angular/router';
       <a
         routerLink="/moderation"
         [attr.aria-current]="current() === 'queue' ? 'page' : null"
-        class="-mb-px border-b-2 border-transparent py-2 text-slate-700 no-underline hover:text-slate-900 aria-[current=page]:border-slate-900 aria-[current=page]:font-semibold aria-[current=page]:text-slate-900"
+        class="tab-link"
         >À traiter{{ waiting() === null ? '' : ' (' + waiting() + ')' }}</a
       >
       <a
         routerLink="/moderation/traites"
         [attr.aria-current]="current() === 'journal' ? 'page' : null"
-        class="-mb-px border-b-2 border-transparent py-2 text-slate-700 no-underline hover:text-slate-900 aria-[current=page]:border-slate-900 aria-[current=page]:font-semibold aria-[current=page]:text-slate-900"
+        class="tab-link"
         >Traités</a
       >
     </nav>

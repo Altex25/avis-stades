@@ -1,0 +1,63 @@
+<app-admin-nav current="stadiums" />
+<search>
+  <form class="mt-6 max-w-xl" novalidate (submit)="$event.preventDefault()">
+    <label for="stadium-search" class="field-label">Stade, ville, pays ou club</label>
+    <span id="stadium-search-hint" class="field-hint block">Au moins 2 caractères.</span>
+    <input
+      id="stadium-search"
+      type="search"
+      autocomplete="off"
+      [attr.maxlength]="maxLength"
+      [value]="typed()"
+      (input)="search($event)"
+      aria-describedby="stadium-search-hint"
+      class="field-input"
+    />
+    <label class="mt-3 flex items-start gap-2">
+      <input
+        type="checkbox"
+        [checked]="withoutPhotoOnly()"
+        (change)="filterWithoutPhoto($event)"
+        class="mt-1 size-4 accent-slate-900"
+      />
+      Sans photo seulement
+    </label>
+  </form>
+</search>
+
+@if (list()) {
+  <p class="mt-6 font-medium">{{ progress() }}</p>
+  <p role="status" class="mt-1 text-sm text-slate-700">{{ status() }}</p>
+  @if (stadiums().length > 0) {
+    <ul role="list" data-stadiums class="mt-3">
+      @for (stadium of stadiums(); track stadium.id) {
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200 py-2.5">
+          <span class="min-w-0 flex-1 basis-60 wrap-anywhere">
+            <span class="font-semibold">{{ stadium.name }}</span>
+            <span class="block text-sm text-slate-600"
+              >{{ stadium.city }}, {{ stadium.country }}</span
+            >
+          </span>
+          <span class="text-sm" [class.font-semibold]="!stadium.hasPhoto">
+            {{ stadium.hasPhoto ? 'Avec photo' : 'Sans photo' }}
+          </span>
+          <a [routerLink]="['/administration', 'stades', stadium.slug]" class="btn-secondary"
+            >Modifier<span class="sr-only"> {{ stadium.name }}</span></a
+          >
+        </li>
+      }
+    </ul>
+  }
+}
+@if (!list() || retryable()) {
+  <app-load-status
+    class="mt-6 block"
+    name="stadiums"
+    loadingText="Chargement des stades…"
+    errorText="Les stades n'ont pas pu être chargés."
+    [loading]="loading()"
+    [failed]="failed()"
+    [retryable]="retryable()"
+    (again)="retry()"
+  />
+}

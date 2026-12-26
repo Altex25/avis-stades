@@ -38,7 +38,7 @@ catalogue will be completed over time, by migration at first, then by administra
   always a bound parameter. Each text is normalised once and repeated words are dropped, so that a search of fifty words
   costs about as much as a search of one.
 - **The `stadiums` module reads its tables with `JdbcClient`**, without a JPA entity: the application never writes them
-  today, and the other modules refer to a stadium by its identifier.
+  today (since ADR 0018 it writes their photos), and the other modules refer to a stadium by its identifier.
 
 ## Consequences
 

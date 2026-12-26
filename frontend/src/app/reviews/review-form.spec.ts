@@ -15,7 +15,7 @@ import { Session } from '../account/session';
 import { routes } from '../app.routes';
 import { PageTitleStrategy } from '../shell/page-title-strategy';
 import { ShellNotice } from '../shell/shell-notice';
-import { PhotoRefusal, PhotoShrinker } from './photo-shrinker';
+import { PhotoRefusal, PhotoShrinker } from '../photos/photo-shrinker';
 import { RecentPublication } from './recent-publication';
 
 describe('ReviewForm', () => {
@@ -33,6 +33,7 @@ describe('ReviewForm', () => {
     country: 'France',
     clubs: ['RC Lens'],
     capacity: 38223,
+    photo: null,
   };
 
   /** jsdom has no modal dialog: these stand for the browser, which the smoke test uses for real. */
