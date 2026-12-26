@@ -9,7 +9,7 @@
 	</parent>
 	<groupId>fr.nomadesduballon</groupId>
 	<artifactId>avis-stades</artifactId>
-	<version>0.3.0</version>
+	<version>0.4.0-SNAPSHOT</version>
 	<name>avis-stades</name>
 	<description>Avis Stades API</description>
 	<properties>
@@ -17,6 +17,7 @@
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+		<aws-sdk.version>2.61.7</aws-sdk.version>
 		<node.version>v24.22.0</node.version>
 		<frontend.directory>${project.basedir}/../frontend</frontend.directory>
 	</properties>
@@ -64,6 +65,28 @@
 		<dependency>
 			<groupId>org.springframework.modulith</groupId>
 			<artifactId>spring-modulith-starter-jpa</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache5-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
 		</dependency>
 
 		<dependency>
@@ -143,6 +166,13 @@
 				<groupId>org.springframework.modulith</groupId>
 				<artifactId>spring-modulith-bom</artifactId>
 				<version>${spring-modulith.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${aws-sdk.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>

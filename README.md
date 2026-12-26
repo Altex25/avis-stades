@@ -14,7 +14,7 @@ L'API servira la PWA compilée sur la même origine : le projet se déploie en u
 
 ### Modules applicatifs
 
-`users` · `stadiums` · `reviews` · `moderation` · `statistics` · `notifications`
+`users` · `stadiums` · `reviews` · `moderation` · `statistics` · `notifications` · `photos`
 
 Un module n'utilise un autre module que par son API publique ou en écoutant ses événements.
 `ModularityTests` fait échouer le build dès qu'un module accède à l'intérieur d'un autre.
@@ -55,6 +55,7 @@ Le choix de ce modèle est expliqué dans [l'ADR 0001](documentation/adr/0001-br
 - JDK 25
 - Node.js 24 (voir `.nvmrc` ; `nvm use` sélectionne la bonne version)
 - Un moteur Docker (Docker Desktop, OrbStack ou Colima), nécessaire aux tests d'intégration
+- `cwebp`, sauf sous Linux x64 où il est livré avec l'application : `brew install webp` sur Mac
 
 Maven n'a pas besoin d'être installé : le backend embarque le Maven Wrapper.
 
@@ -101,7 +102,35 @@ npx playwright install chromium
 npm run e2e
 ```
 
-La variable `E2E_BASE_URL` permet de viser une autre adresse.
+La variable `E2E_BASE_URL` permet de viser une autre adresse. Le test lit les avis de démonstration : l'application doit
+être lancée avec le profil `local` ou `recette`, ou avec la variable
+`SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/demo`.
+
+### Mesure de vitesse
+
+Le script `frontend/e2e/stadium-page-speed.mjs` ouvre la fiche d'un stade trois fois, sur un téléphone simulé en 4G lente
+et sans cache. Il échoue si les notes mettent 2 s ou plus à s'afficher (médiane), ou si la page pèse 1 Mo ou plus :
+
+```bash
+cd frontend
+node e2e/stadium-page-speed.mjs
+```
+
+Une autre adresse peut être donnée en argument.
+
+### Test de charge
+
+Le script k6 `infra/load/stadium-search.js` simule 200 utilisateurs qui cherchent un stade pendant une minute. Il échoue
+si le 95e centile dépasse 800 ms ou si plus de 1 % des requêtes échouent. Avec l'application lancée sur le port 8080 :
+
+```bash
+docker run --rm -i -e BASE_URL=http://host.docker.internal:8080/avis-stades grafana/k6:2.4.0 run - < infra/load/stadium-search.js
+```
+
+Sur macOS, avec Colima, quelques connexions peuvent expirer (`dial: i/o timeout`) au démarrage des 200 utilisateurs : elles
+viennent du réseau de Docker, pas de l'application.
+
+Ne pas viser la recette sans avoir vérifié les conditions de l'hébergeur : son instance est petite et partagée.
 
 ### Intégration continue
 
@@ -190,6 +219,64 @@ npm start
 La PWA est alors disponible sur http://localhost:4200/avis-stades/, avec rechargement à chaque modification. Elle transmet
 les appels `/avis-stades/api` et `/avis-stades/actuator` à l'API lancée à l'étape 2 (`frontend/proxy.conf.json`).
 
+## Compléter le catalogue des stades
+
+Le catalogue est livré par les migrations Flyway et complété au fil du temps (ADR 0012). Pour ajouter un stade, créer une
+**nouvelle** migration `backend/src/main/resources/db/migration/V{n}__add_{stade}.sql`, avec le numéro qui suit la
+dernière ; une migration déjà déployée ne se modifie jamais.
+
+```sql
+INSERT INTO stadium (slug, name, city, country, other_names, capacity, location) VALUES
+    ('stade-armand-cesari', 'Stade Armand-Cesari', 'Furiani', 'FR', 'Bastia', NULL,
+     ST_SetSRID(ST_MakePoint(9.44276, 42.65140), 4326)::geography);
+
+INSERT INTO club (name, short_names, stadium_id)
+SELECT 'SC Bastia', 'SCB', id FROM stadium WHERE slug = 'stade-armand-cesari';
+```
+
+- `slug` : le nom en minuscules, sans accents, séparé par des tirets ; il sert d'adresse et ne change plus. S'il existe déjà,
+  ajouter la ville (`stade-municipal-beauvais`).
+- `name` : le nom d'usage ; `city` : la ville en français. Les autres noms (sponsor, ancien nom, nom local de la ville)
+  vont dans `other_names`, les sigles du club dans `short_names` : ils servent seulement à la recherche.
+  Un stade que le club a quitté n'est pas un autre nom du nouveau : c'est un autre stade.
+- `ST_MakePoint` prend la **longitude** puis la latitude. `other_names`, `capacity`, `location` et le club sont facultatifs.
+- Pour un nouveau pays, l'ajouter d'abord à `country`, puis donner ses limites géographiques dans `StadiumDataTests`.
+- Un club qui déménage se corrige par un `UPDATE` de son `stadium_id`. Un stade n'est jamais supprimé.
+
+Vérifier ensuite avec `./mvnw test -Dtest='Stadium*Tests'`.
+
+## Photos des stades
+
+Un administrateur ajoute, corrige ou retire la photo d'un stade depuis « Administration », onglet « Stades », ou depuis la fiche
+du stade ([ADR 0018](documentation/adr/0018-stadium-photos.md)). Il faut une photo horizontale d'au moins 1 200 pixels de large, son
+auteur et sa licence ; pour une photo du domaine public ou sous licence Creative Commons, l'adresse de la page où elle se trouve.
+L'application ne vérifie pas les droits : la photo d'un stade récent peut aussi demander l'accord de son architecte.
+
+## Avis de démonstration
+
+Les profils `local` et `recette` chargent des avis fictifs sur cinq stades, chacun signalé par « Avis de démonstration »
+(`backend/src/main/resources/db/demo/R__demo_reviews.sql`). La configuration par défaut ne les charge pas. Flyway rejoue le
+script dès qu'il change : il supprime et recrée seulement les avis fictifs. Ne pas supprimer ce fichier : une base qui l'a
+déjà reçu ne démarrerait plus. Choix et limites : [ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md).
+
+## Rattrapages planifiés
+
+Cinq tâches rattrapent les événements perdus, au démarrage et chaque nuit, à l'heure du serveur :
+
+- 3 h 30, `app.reviews.cleanup-cron` : suppression des avis dont le compte n'existe plus
+  ([ADR 0014](documentation/adr/0014-submitting-a-review.md)) ;
+- 3 h 45, `app.moderation.cleanup-cron` : signalements et décisions d'un compte supprimé détachés de lui, signalements et
+  motivations d'un avis effacé supprimés ([ADR 0015](documentation/adr/0015-reporting-a-review.md),
+  [ADR 0016](documentation/adr/0016-handling-reports.md)) ;
+- 3 h 50, `app.stadiums.cleanup-cron` : changements de photos de stades d'un compte supprimé détachés de lui
+  ([ADR 0018](documentation/adr/0018-stadium-photos.md)) ;
+- 4 h, `app.statistics.cron` : recalcul des moyennes ([ADR 0013](documentation/adr/0013-reviews-and-precomputed-averages.md)) ;
+- 4 h 15, `app.photos.cleanup-cron` : effacement des photos de plus d'un jour qu'aucun avis ni aucun stade n'utilise
+  ([ADR 0017](documentation/adr/0017-review-photos.md)).
+
+Chaque matin à 8 h, heure de Paris (`app.moderation.alert-cron`), les modérateurs et administrateurs reçoivent un e-mail si des
+avis signalés attendent une décision. Rien ne part si l'application est arrêtée à cette heure.
+
 ## Recette
 
 La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recette.alexandrepy.fr/avis-stades/
@@ -215,6 +302,15 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
   démarrer). Valeur aléatoire d'au moins 32 caractères, propre à chaque environnement, par exemple tirée par
   `openssl rand -base64 48`. La changer invalide seulement les codes en cours. Choix et limites :
   [ADR 0009](documentation/adr/0009-second-factor-for-staff.md).
+- **Photos** : rangées dans un add-on Cellar, à créer une fois par environnement ([ADR 0017](documentation/adr/0017-review-photos.md)).
+  Sans lui, l'application fonctionne, mais refuse les avis avec photos et les photos de stades.
+  1. Dans la console Clever Cloud, créer un add-on « Cellar S3 storage » en région Paris et le lier à l'application : elle reçoit
+     `CELLAR_ADDON_HOST`, `CELLAR_ADDON_KEY_ID` et `CELLAR_ADDON_KEY_SECRET`.
+  2. Dans l'add-on, créer un bucket privé, au nom unique, par exemple `avis-stades-recette-photos`. Un bucket ne sert qu'à un
+     environnement : le nettoyage de chaque nuit y efface les photos que sa base ne connaît pas.
+  3. Donner ce nom à la variable `PHOTO_BUCKET` de l'application, puis redéployer. Le journal ne doit plus contenir « No object
+     storage is set up ».
+- **Programme `cwebp`** : livré dans `backend/src/main/resources/cwebp`. Dependabot ne le suit pas : comparer sa version à chaque release.
 - **Premier administrateur** : une fois par environnement, après l'inscription et la confirmation de son adresse,
   l'exploitant lui donne le rôle depuis la console PostgreSQL de l'add-on :
 

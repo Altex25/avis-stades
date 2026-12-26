@@ -5,15 +5,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpSession;
@@ -77,6 +82,60 @@ class StaffAccessTests {
 			.bodyJson()
 			.extractingPath("$.code")
 			.isEqualTo("second-factor-required");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "queue", "reviews/00000000-0000-4000-9000-000000000001", "decisions" })
+	void keepsReportsForAConfirmedTeam(String path) {
+		String uri = "/api/moderation/" + path;
+
+		assertThat(mvc.get().uri(uri)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(get(uri, signIn(AccountRole.MEMBER).session())).hasStatus(HttpStatus.FORBIDDEN);
+		accounts.deleteAll();
+		assertThat(get(uri, signIn(AccountRole.MODERATOR).session())).hasStatus(HttpStatus.UNAUTHORIZED);
+	}
+
+	@Test
+	void keepsDecisionsForAConfirmedTeam() {
+		String uri = "/api/moderation/reviews/00000000-0000-4000-9000-000000000001/decisions";
+		SignedIn member = signIn(AccountRole.MEMBER);
+		assertThat(support().post(uri, "{}", member.session(), member.csrf())).hasStatus(HttpStatus.FORBIDDEN);
+		accounts.deleteAll();
+		SignedIn moderator = signIn(AccountRole.MODERATOR);
+		assertThat(support().post(uri, "{}", moderator.session(), moderator.csrf()))
+			.hasStatus(HttpStatus.UNAUTHORIZED);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "GET, stadiums", "GET, stadiums/san-siro", "PUT, stadiums/san-siro/photo",
+			"DELETE, stadiums/san-siro/photo" })
+	void keepsStadiumsForConfirmedAdministrators(HttpMethod method, String path) {
+		String uri = "/api/admin/" + path;
+
+		assertThat(send(method, uri, null)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(method, uri, signIn(AccountRole.MEMBER))).hasStatus(HttpStatus.FORBIDDEN);
+		accounts.deleteAll();
+		assertThat(send(method, uri, signIn(AccountRole.MODERATOR))).hasStatus(HttpStatus.FORBIDDEN);
+		accounts.deleteAll();
+		assertThat(send(method, uri, signIn(AccountRole.ADMIN))).hasStatus(HttpStatus.UNAUTHORIZED)
+			.bodyJson()
+			.extractingPath("$.code")
+			.isEqualTo("second-factor-required");
+	}
+
+	private MvcTestResult send(HttpMethod method, String uri, SignedIn signedIn) {
+		Cookie csrf = signedIn == null ? support().csrfCookie() : signedIn.csrf();
+		MockHttpSession session = signedIn == null ? new MockHttpSession() : signedIn.session();
+		return mvc.method(method)
+			.uri(uri)
+			.with(request -> {
+				request.setRequestedSessionId(session.getId());
+				return request;
+			})
+			.session(session)
+			.cookie(csrf)
+			.header("X-XSRF-TOKEN", csrf.getValue())
+			.exchange();
 	}
 
 	@Test

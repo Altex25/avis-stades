@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Entry point of the moderation workspace, empty until report handling arrives; reaching it proves that the session
+ * Entry point of the moderation workspace, opened before its pages; reaching it proves that the session
  * of a moderator or an administrator has been confirmed with a one-time code.
  */
 @RestController

@@ -56,8 +56,8 @@ the choice.
     to ask for a new code after any change of role (ADR 0010);
   - the code travels in clear in the `event_publication` table between the commit and the sending of the e-mail, as
     the confirmation links of US01 do; the row is deleted once the e-mail is sent;
-  - two code requests sent at the same instant by one account may both pass the delay check; the cap is a nuisance
-    guard, not a security boundary, and the cost is one extra e-mail.
+  - two code requests sent at the same instant by one account could both pass the delay check. No longer accepted since
+    26 December 2026 (#122): the account is locked while a code is issued, so only one code leaves.
 - Code e-mails count towards the daily e-mail ceiling of ADR 0007 but are always sent: anyone can trigger the other
   e-mails, and reaching the ceiling must not lock the team out of moderation. They are already bounded per account
   (five an hour, a day's lock after repeated failures), and the team is small.

@@ -19,6 +19,16 @@
       </dl>
     </section>
     <section
+      aria-labelledby="reviews-heading"
+      class="mt-6 rounded-lg border border-slate-200 p-4 md:p-6"
+    >
+      <h2 id="reviews-heading" class="text-lg font-semibold">Mes avis</h2>
+      <p class="mt-2 text-slate-700">
+        Retrouvez vos avis, leur statut et ce qu'ils vous ont coûté.
+      </p>
+      <p class="mt-4"><a routerLink="/mon-compte/avis" class="btn-secondary">Voir mes avis</a></p>
+    </section>
+    <section
       aria-labelledby="security-heading"
       class="mt-6 rounded-lg border border-slate-200 p-4 md:p-6"
     >
@@ -38,8 +48,9 @@
     >
       <h2 id="deletion-heading" class="text-lg font-semibold text-red-800">Supprimer mon compte</h2>
       <p class="mt-2 text-slate-700">
-        Votre compte, votre adresse et tout ce que vous avez déposé sont effacés. Cette action est
-        définitive.
+        Votre compte, votre adresse et tout ce que vous avez déposé sont effacés. Vos signalements
+        d'avis et, si vous avez modéré, vos décisions sont conservés, sans lien avec vous. Cette
+        action est définitive.
       </p>
       <p class="mt-4">
         <a routerLink="/mon-compte/suppression" class="btn-danger-outline">Supprimer mon compte…</a>

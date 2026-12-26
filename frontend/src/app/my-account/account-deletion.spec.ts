@@ -98,7 +98,7 @@ describe('AccountDeletion', () => {
     expect(back.querySelector('[aria-hidden=true]')!.textContent?.trim()).toBe('←');
     expect(back.classList).toContain('btn-secondary');
     expect(page.textContent?.replace(/\s+/g, ' ')).toContain(
-      'Votre compte, votre adresse e-mail et tout ce que vous avez déposé sont effacés. Votre pseudo reste réservé 7 jours, puis il est libéré. Cette action est définitive.',
+      "Votre compte, votre adresse e-mail et tout ce que vous avez déposé sont effacés. Vos signalements d'avis et, si vous avez modéré, vos décisions sont conservés, sans lien avec vous. Votre pseudo reste réservé 7 jours, puis il est libéré. Cette action est définitive.",
     );
     const input = field(page);
     expect(input.type).toBe('password');

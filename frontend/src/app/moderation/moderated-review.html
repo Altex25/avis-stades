@@ -1,0 +1,209 @@
+<p class="mt-6">
+  <a routerLink="/moderation" class="btn-secondary"
+    ><span aria-hidden="true">← </span>Avis à traiter</a
+  >
+</p>
+@if (gone()) {
+  <p
+    #goneText
+    role="alert"
+    tabindex="-1"
+    class="mt-6 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700"
+  >
+    Cet avis n'existe plus : il a été supprimé.
+  </p>
+} @else if (file(); as shown) {
+  @if (refusal(); as reason) {
+    <section
+      #refused
+      data-refusal
+      tabindex="-1"
+      aria-labelledby="refusal-text"
+      class="error-summary mt-6"
+    >
+      <p id="refusal-text" class="font-medium text-red-800">{{ refusals[reason] }}</p>
+      @if (reason === 'signed-out') {
+        <p class="mt-2">
+          <a href="connexion?retour=/moderation" target="_blank">Se connecter (nouvel onglet)</a>
+        </p>
+      }
+    </section>
+  }
+  <div class="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
+    <div class="min-w-0 space-y-8">
+      <section aria-labelledby="review-title">
+        <h2
+          id="review-title"
+          #reviewTitle
+          tabindex="-1"
+          class="text-xl font-semibold wrap-anywhere"
+        >
+          Avis {{ shown.review.author ? 'de ' + shown.review.author : "d'un compte supprimé" }} sur
+          {{ shown.stadium }}
+        </h2>
+        @if (hiddenSince(); as day) {
+          <p class="mt-2 rounded-md bg-amber-100 p-3 font-medium">
+            Cet avis est masqué depuis le {{ day }}.
+          </p>
+        }
+        <app-review-content
+          [review]="shown.review"
+          [photosPath]="'api/moderation/reviews/' + shown.review.id + '/photos'"
+        />
+      </section>
+      @if (shown.pendingReports > 0) {
+        <section aria-labelledby="reports-title">
+          <h2 id="reports-title" class="text-xl font-semibold">
+            {{ shown.pendingReports }} signalement{{ shown.pendingReports > 1 ? 's' : '' }} en cours
+          </h2>
+          <ul role="list" class="mt-2">
+            @for (reason of shown.reasons; track reason.reason) {
+              <li class="border-t border-slate-200 py-2">
+                <p class="font-medium">{{ reasonsText([reason]) }}</p>
+                @if (reason.details.length > 0) {
+                  <ul class="mt-1 list-disc space-y-1 pl-5 text-slate-700">
+                    @for (detail of reason.details; track $index) {
+                      <li class="whitespace-pre-line wrap-anywhere">« {{ detail }} »</li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (shown.decisions.length > 0) {
+        <section aria-labelledby="decisions-title">
+          <h2 id="decisions-title" class="text-xl font-semibold">Décisions précédentes</h2>
+          <ul role="list" class="mt-2">
+            @for (decision of shown.decisions; track decision.id) {
+              <li class="border-t border-slate-200 py-2">
+                <app-decision-entry [decision]="decision" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+    <section aria-labelledby="decision-title" class="min-w-0">
+      <h2 id="decision-title" class="text-xl font-semibold">Votre décision</h2>
+      @if (shown.own) {
+        <p class="mt-2 text-slate-700">
+          C'est votre avis : un autre membre de l'équipe doit décider.
+        </p>
+      } @else if (!shown.review.hidden && shown.pendingReports === 0) {
+        <p class="mt-2 text-slate-700">Aucun signalement en cours : il n'y a rien à décider.</p>
+      } @else {
+        @if (errors().length > 0) {
+          <app-error-summary [errors]="errors()" />
+        }
+        <div class="mt-4 space-y-5">
+          @if (!shown.review.hidden) {
+            <div>
+              <label for="ground" class="field-label">Motif retenu pour masquer</label>
+              <select
+                id="ground"
+                [formField]="fields.ground"
+                [attr.aria-invalid]="groundError() ? 'true' : null"
+                [attr.aria-describedby]="groundError() ? 'ground-error' : null"
+                class="field-input bg-white"
+              >
+                @for (reason of grounds; track reason) {
+                  <option [value]="reason">{{ reasonLabel(reason) }}</option>
+                }
+              </select>
+              @if (groundError(); as message) {
+                <p id="ground-error" class="field-error">{{ message }}</p>
+              }
+            </div>
+          }
+          <div>
+            <label for="statement" class="field-label"
+              >Motivation ({{
+                shown.review.hidden
+                  ? 'obligatoire'
+                  : 'obligatoire pour masquer, facultative pour garder'
+              }})</label
+            >
+            <p id="statement-hint" class="field-hint">
+              Envoyée à l'auteur si vous masquez ou rétablissez l'avis. N'y dites pas qui a signalé.
+            </p>
+            <textarea
+              id="statement"
+              rows="6"
+              [formField]="fields.statement"
+              [attr.aria-invalid]="statementError() ? 'true' : null"
+              [attr.aria-describedby]="
+                statementError()
+                  ? 'statement-hint statement-count statement-error'
+                  : 'statement-hint statement-count'
+              "
+              class="field-input"
+            ></textarea>
+            <p id="statement-count" class="field-hint">{{ statementCount() }}</p>
+            @if (statementError(); as message) {
+              <p id="statement-error" class="field-error">{{ message }}</p>
+            }
+          </div>
+          <div>
+            <div class="flex flex-wrap gap-3">
+              @if (shown.review.hidden) {
+                <button
+                  type="button"
+                  (click)="decide('RESTORED')"
+                  [attr.aria-disabled]="fields().submitting() ? 'true' : null"
+                  class="btn-primary"
+                >
+                  Rétablir l'avis
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="decide('KEPT')"
+                  [attr.aria-disabled]="fields().submitting() ? 'true' : null"
+                  class="btn-secondary px-4 py-2.5 text-base"
+                >
+                  Garder l'avis
+                </button>
+                <button
+                  type="button"
+                  (click)="decide('HIDDEN')"
+                  [attr.aria-disabled]="fields().submitting() ? 'true' : null"
+                  class="btn-danger"
+                >
+                  Masquer l'avis
+                </button>
+              }
+            </div>
+            <p role="status" class="mt-2 text-sm text-slate-700">
+              @if (fields().submitting()) {
+                Enregistrement de la décision…
+              }
+            </p>
+          </div>
+        </div>
+      }
+      @if (administrator() && !shown.own) {
+        <p class="mt-8 border-t border-slate-200 pt-4">
+          <a
+            [routerLink]="['/administration', 'avis', shown.review.id, 'suppression']"
+            class="btn-danger-outline"
+            >Supprimer définitivement…</a
+          >
+        </p>
+      }
+    </section>
+  </div>
+} @else {
+  <div class="mt-6">
+    <app-load-status
+      name="review"
+      loadingText="Chargement de l'avis…"
+      errorText="L'avis n'a pas pu être chargé."
+      [loading]="loading()"
+      [failed]="failed()"
+      [retryable]="retryable()"
+      (again)="load()"
+    />
+  </div>
+}

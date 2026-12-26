@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import fr.nomadesduballon.avisstades.RequestRateLimiter;
+
 /**
  * Registers accounts, verifies their e-mail address and purges registrations that were never confirmed.
  */
@@ -23,13 +25,15 @@ class AccountRegistration {
 
 	private static final Logger LOG = LoggerFactory.getLogger(AccountRegistration.class);
 
-	static final String TERMS_VERSION = "2026-12-07-provisional";
+	static final String TERMS_VERSION = "2026-12-26c-provisional";
 
 	static final Duration LINK_VALIDITY = Duration.ofHours(24);
 
 	static final Duration UNVERIFIED_RETENTION = Duration.ofDays(7);
 
 	static final int EMAILS_PER_RECIPIENT_PER_DAY = 3;
+
+	static final int CONFIRMATIONS_PER_ACCOUNT_PER_HOUR = 10;
 
 	private final AccountRepository accounts;
 
@@ -49,6 +53,8 @@ class AccountRegistration {
 
 	private final RequestRateLimiter recipientLimiter;
 
+	private final RequestRateLimiter confirmationLimiter;
+
 	AccountRegistration(AccountRepository accounts, EmailVerificationTokenRepository tokens,
 			PseudoReservationRepository reservations, VerificationTokens tokenGenerator,
 			PasswordEncoder passwordEncoder, ApplicationEventPublisher events, Clock clock,
@@ -62,12 +68,15 @@ class AccountRegistration {
 		this.clock = clock;
 		this.baseUrl = baseUrl;
 		this.recipientLimiter = new RequestRateLimiter(clock, Duration.ofDays(1), EMAILS_PER_RECIPIENT_PER_DAY);
+		this.confirmationLimiter = new RequestRateLimiter(clock, Duration.ofHours(1),
+				CONFIRMATIONS_PER_ACCOUNT_PER_HOUR);
 	}
 
 	/**
 	 * Registers an account and requests its verification e-mail. The caller cannot tell whether the address
 	 * already had an account: the pseudo becomes unavailable in every case, a verified owner receives an
-	 * information e-mail, and an unverified registration is restarted with the new details.
+	 * information e-mail, and an unverified registration is restarted with the new details, unless its address has
+	 * received all its e-mails of the day: the last link sent then stays usable, with the details it was sent for.
 	 *
 	 * @throws PseudoAlreadyTakenException if another account or a recent registration uses the pseudo
 	 * @throws WeakPasswordException if the password does not follow {@link PasswordPolicy}
@@ -94,7 +103,9 @@ class AccountRegistration {
 		if (existing.isEmpty()) {
 			Account account = accounts.save(
 					Account.register(normalizedPseudo, normalizedEmail, passwordHash, TERMS_VERSION, now));
-			requestVerificationEmail(account);
+			if (canReceiveAnEmail(account)) {
+				sendNewLink(account);
+			}
 		}
 		else if (existing.get().isVerified()) {
 			reservations.save(new PseudoReservation(PseudoReservation.key(normalizedPseudo), now.plus(UNVERIFIED_RETENTION)));
@@ -105,39 +116,49 @@ class AccountRegistration {
 		}
 		else {
 			Account account = existing.get();
-			account.restartRegistration(normalizedPseudo, passwordHash, TERMS_VERSION, now);
-			tokens.deleteUnusedOf(account.getId());
-			requestVerificationEmail(account);
+			if (canReceiveAnEmail(account)) {
+				account.restartRegistration(normalizedPseudo, passwordHash, TERMS_VERSION, now);
+				sendNewLink(account);
+			}
 		}
 	}
 
 	/**
-	 * Marks the account of a valid verification token as verified.
+	 * Marks the account of a valid verification token as verified, for the person who chose its password: someone
+	 * else may have restarted the registration of the address since.
 	 *
 	 * @throws InvalidVerificationLinkException if the token is unknown, expired or already used
+	 * @throws TooManyRequestsException if too many passwords were tried for the account
+	 * @throws WrongPasswordException if the password is not the one of the registration
 	 */
 	@Transactional
-	void verify(String token) {
+	void verify(String token, String password) {
 		Instant now = clock.instant();
 		EmailVerificationToken stored = tokens.findById(VerificationTokens.hash(token))
 			.filter(candidate -> candidate.isUsable(now))
 			.orElseThrow(InvalidVerificationLinkException::new);
+		Account account = accounts.findById(stored.getAccountId()).orElseThrow(InvalidVerificationLinkException::new);
+		if (!confirmationLimiter.tryAcquire(account.getId().toString())) {
+			LOG.warn("Confirmation refused for account {}: too many passwords tried", account.getId());
+			throw new TooManyRequestsException();
+		}
+		if (!passwordEncoder.matches(password, account.getPasswordHash())) {
+			LOG.warn("Confirmation refused for account {}: wrong password", account.getId());
+			throw new WrongPasswordException();
+		}
 		stored.use(now);
-		accounts.findById(stored.getAccountId()).ifPresent(account -> account.verify(now));
+		account.verify(now);
 	}
 
 	/**
-	 * Sends a new verification link if the address belongs to an unverified account; does nothing otherwise, so
-	 * that the caller cannot learn which addresses have an account.
+	 * Sends a new verification link if the address belongs to an unverified account and may still receive an e-mail
+	 * today; does nothing otherwise, so that the caller cannot learn which addresses have an account.
 	 */
 	@Transactional
 	void resendVerificationEmail(String email) {
 		accounts.findByNormalizedEmail(Account.normalizeEmail(email))
-			.filter(account -> !account.isVerified())
-			.ifPresent(account -> {
-				tokens.deleteUnusedOf(account.getId());
-				requestVerificationEmail(account);
-			});
+			.filter(account -> !account.isVerified() && canReceiveAnEmail(account))
+			.ifPresent(this::sendNewLink);
 	}
 
 	/**
@@ -160,11 +181,16 @@ class AccountRegistration {
 				|| reservations.existsByPseudoKeyAndExpiresAtAfter(PseudoReservation.key(pseudo), now);
 	}
 
-	private void requestVerificationEmail(Account account) {
-		if (!recipientLimiter.tryAcquire(account.getEmail())) {
-			LOG.warn("Verification e-mail skipped: daily limit per recipient reached");
-			return;
+	private boolean canReceiveAnEmail(Account account) {
+		if (recipientLimiter.tryAcquire(account.getEmail())) {
+			return true;
 		}
+		LOG.warn("Verification e-mail skipped: daily limit per recipient reached");
+		return false;
+	}
+
+	private void sendNewLink(Account account) {
+		tokens.deleteUnusedOf(account.getId());
 		String token = tokenGenerator.generate();
 		tokens.save(new EmailVerificationToken(VerificationTokens.hash(token), account.getId(),
 				clock.instant().plus(LINK_VALIDITY)));

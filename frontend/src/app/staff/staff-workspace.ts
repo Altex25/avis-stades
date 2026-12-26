@@ -24,7 +24,6 @@ interface SpaceDescription {
   api: string;
   roles: AccountRole[];
   reserved: string;
-  content?: string;
 }
 
 const SPACES: Record<StaffSpace, SpaceDescription> = {
@@ -33,7 +32,6 @@ const SPACES: Record<StaffSpace, SpaceDescription> = {
     api: 'api/moderation/workspace',
     roles: ['MODERATOR', 'ADMIN'],
     reserved: "Cet espace est réservé à l'équipe de modération.",
-    content: 'Cet espace accueillera le traitement des signalements.',
   },
   administration: {
     title: 'Administration',
@@ -46,7 +44,7 @@ const SPACES: Record<StaffSpace, SpaceDescription> = {
 /**
  * Moderation or administration space, chosen by the route. A visitor is invited to sign in and a member told the
  * space is reserved; for the team, the API decides, and its demand for the second factor shows the code screen.
- * Once confirmed, the administration shows its own pages below its heading, which names the page for screen readers.
+ * Once confirmed, the space shows its own pages below its heading, which names the page for screen readers.
  */
 @Component({
   selector: 'app-staff-workspace',

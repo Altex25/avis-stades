@@ -1,18 +1,38 @@
 <div class="mx-auto max-w-[25rem] pt-6 md:pt-10">
   <h1 class="text-2xl font-bold md:text-3xl">Confirmation de l'adresse e-mail</h1>
 
-  @if (state() === 'waiting' || state() === 'pending') {
+  @if (state() !== 'verified' && state() !== 'invalid') {
     <p class="mt-4 text-slate-700">
-      Cliquez sur le bouton ci-dessous pour confirmer votre adresse et activer votre compte.
+      Saisissez le mot de passe choisi à l'inscription pour confirmer votre adresse et activer votre
+      compte.
     </p>
-    <button
-      type="button"
-      (click)="confirm()"
-      [attr.aria-disabled]="state() === 'pending' ? 'true' : null"
-      class="btn-primary mt-6 w-full"
-    >
-      Confirmer mon adresse
-    </button>
+    <form class="mt-6" novalidate (submit)="confirm($event)">
+      <label for="password" class="field-label">Mot de passe (obligatoire)</label>
+      <input
+        #passwordField
+        id="password"
+        type="password"
+        autocomplete="current-password"
+        aria-required="true"
+        [attr.aria-invalid]="passwordError() ? 'true' : null"
+        [attr.aria-describedby]="passwordError() ? 'password-error password-help' : 'password-help'"
+        class="field-input"
+      />
+      @if (passwordError(); as message) {
+        <p id="password-error" role="alert" class="field-error">{{ message }}</p>
+      }
+      <p id="password-help" class="field-hint mt-1">
+        Mot de passe oublié ? <a routerLink="/inscription">Recommencez l'inscription</a> avec la
+        même adresse : vous recevrez un nouveau lien.
+      </p>
+      <button
+        type="submit"
+        [attr.aria-disabled]="state() === 'pending' ? 'true' : null"
+        class="btn-primary mt-6 w-full"
+      >
+        Confirmer mon adresse
+      </button>
+    </form>
   }
 
   <div #result role="status" tabindex="-1" class="mt-4 focus:outline-none">
@@ -31,8 +51,7 @@
       }
       @case ('error') {
         <p class="text-red-800">
-          Le service est momentanément indisponible. Rouvrez le lien reçu par e-mail dans quelques
-          instants.
+          Le service est momentanément indisponible. Réessayez dans quelques instants.
         </p>
       }
     }

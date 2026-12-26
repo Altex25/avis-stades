@@ -8,6 +8,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -186,6 +187,27 @@ class SecondFactorCodesTests {
 			.satisfies(exception -> assertThat(exception.retryAfterSeconds()).isEqualTo(600));
 		clock.advance(Duration.ofMinutes(10));
 		assertThat(issue(sophie).code()).matches("\\d{6}");
+	}
+
+	@Test
+	void sendsOneCodeForRequestsMadeAtTheSameInstant() throws Exception {
+		Callable<Boolean> request = () -> {
+			try {
+				secondFactorCodes.issue(sophie);
+				return true;
+			}
+			catch (CodeRequestThrottledException exception) {
+				return false;
+			}
+		};
+		int sent = 0;
+		try (ExecutorService executor = Executors.newFixedThreadPool(8)) {
+			for (var answer : executor.invokeAll(Collections.nCopies(8, request))) {
+				sent += answer.get() ? 1 : 0;
+			}
+		}
+
+		assertThat(sent).isEqualTo(1);
 	}
 
 	@Test

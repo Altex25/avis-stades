@@ -66,6 +66,12 @@ describe('MyAccountPage', () => {
     return page.textContent?.replace(/\s+/g, ' ') ?? '';
   }
 
+  it('leads to the reviews', async () => {
+    const page = await renderAccount();
+
+    expect(page.querySelector('a[href="/mon-compte/avis"]')!.textContent).toBe('Voir mes avis');
+  });
+
   function terms(page: HTMLElement, heading: string): string[][] {
     const section = [...page.querySelectorAll('section')].find(
       (candidate) => candidate.querySelector('h2')?.textContent?.trim() === heading,
@@ -82,6 +88,7 @@ describe('MyAccountPage', () => {
     expect(page.querySelector('h1')!.textContent?.trim()).toBe('Mon compte');
     expect([...page.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
       'Profil',
+      'Mes avis',
       'Sécurité',
       'Supprimer mon compte',
     ]);
@@ -92,7 +99,7 @@ describe('MyAccountPage', () => {
     ]);
     expect(terms(page, 'Sécurité')).toEqual([['Rôle', 'Membre']]);
     expect(text(page)).toContain(
-      'Votre compte, votre adresse et tout ce que vous avez déposé sont effacés. Cette action est définitive.',
+      "Votre compte, votre adresse et tout ce que vous avez déposé sont effacés. Vos signalements d'avis et, si vous avez modéré, vos décisions sont conservés, sans lien avec vous. Cette action est définitive.",
     );
   });
 

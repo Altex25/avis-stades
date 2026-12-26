@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { generalErrorMessage } from '../account/api-errors';
 import { AccountRole } from '../account/session';
 import { AdminAccount, AdminApi, RoleChange } from './admin-api';
+import { AdminNav } from './admin-nav';
 import { AdminNotice } from './admin-notice';
 import { formatDate, roleLabel, roleLabelInSentence } from './role-labels';
 
@@ -20,7 +21,7 @@ import { formatDate, roleLabel, roleLabelInSentence } from './role-labels';
  */
 @Component({
   selector: 'app-role-management',
-  imports: [RouterLink],
+  imports: [AdminNav, RouterLink],
   templateUrl: './role-management.html',
 })
 export class RoleManagement {

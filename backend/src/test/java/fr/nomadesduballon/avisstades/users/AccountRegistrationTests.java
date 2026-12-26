@@ -231,6 +231,62 @@ class AccountRegistrationTests {
 	}
 
 	@Test
+	void keepsTheLastLinkUsableOnceTheDailyLimitIsReached() {
+		register(pseudo, julien, STRONG_PASSWORD);
+		requestNewLink();
+		requestNewLink();
+		String received = lastToken();
+
+		assertThat(requestNewLink()).hasStatus(HttpStatus.ACCEPTED);
+		assertThat(register("Intrus" + test, julien, "Mot-De-Passe-Intrus1")).hasStatus(HttpStatus.ACCEPTED);
+
+		assertThat(accounts.findByNormalizedEmail(julien).orElseThrow().getPseudo()).isEqualTo(pseudo);
+		assertThat(verify(received)).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
+	@Test
+	void letsTheOwnerTryTheSamePseudoAgainTheDayAfterTheLimit() {
+		register(pseudo, julien, STRONG_PASSWORD);
+		requestNewLink();
+		requestNewLink();
+		register("Nouveau" + test, julien, STRONG_PASSWORD);
+
+		clock.advance(Duration.ofDays(1));
+		assertThat(register("Nouveau" + test, julien, STRONG_PASSWORD)).hasStatus(HttpStatus.ACCEPTED);
+		assertThat(accounts.findByNormalizedEmail(julien).orElseThrow().getPseudo()).isEqualTo("Nouveau" + test);
+	}
+
+	@Test
+	void doesNotConfirmAnAddressWithThePasswordOfSomeoneElse() {
+		register(pseudo, julien, STRONG_PASSWORD);
+		register("Intrus" + test, julien, "Mot-De-Passe-Intrus1");
+
+		assertThat(verify(lastToken(), STRONG_PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST)
+			.bodyJson()
+			.extractingPath("$.errors[0]")
+			.asMap()
+			.containsEntry("field", "password")
+			.containsEntry("code", "wrong");
+		assertThat(accounts.findByNormalizedEmail(julien).orElseThrow().isVerified()).isFalse();
+
+		register(pseudo, julien, STRONG_PASSWORD);
+		assertThat(verify(lastToken(), STRONG_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
+	@Test
+	void limitsThePasswordsTriedOnALink() {
+		register(pseudo, julien, STRONG_PASSWORD);
+		String token = lastToken();
+		for (int attempt = 0; attempt < AccountRegistration.CONFIRMATIONS_PER_ACCOUNT_PER_HOUR; attempt++) {
+			assertThat(verify(token, "Mauvais-Passe" + attempt)).hasStatus(HttpStatus.BAD_REQUEST);
+		}
+
+		assertThat(verify(token, STRONG_PASSWORD)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+		clock.advance(Duration.ofHours(1));
+		assertThat(verify(token, STRONG_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
+	@Test
 	void limitsRequestsFromTheSameClient() {
 		for (int attempt = 0; attempt < AccountController.REQUESTS_PER_CLIENT_PER_HOUR; attempt++) {
 			assertThat(register(pseudo + "x" + attempt, attempt + julien, STRONG_PASSWORD))
@@ -277,7 +333,16 @@ class AccountRegistrationTests {
 	}
 
 	private MvcTestResult verify(String token) {
-		return post("/api/accounts/verifications", "{\"token\":\"%s\"}".formatted(token));
+		return verify(token, STRONG_PASSWORD);
+	}
+
+	private MvcTestResult verify(String token, String password) {
+		return post("/api/accounts/verifications",
+				"{\"token\":\"%s\",\"password\":\"%s\"}".formatted(token, password));
+	}
+
+	private MvcTestResult requestNewLink() {
+		return post("/api/accounts/verification-links", "{\"email\":\"%s\"}".formatted(julien));
 	}
 
 	private MvcTestResult post(String uri, String json) {
