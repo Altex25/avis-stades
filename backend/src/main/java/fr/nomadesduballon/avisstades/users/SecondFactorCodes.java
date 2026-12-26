@@ -63,6 +63,7 @@ class SecondFactorCodes {
 
 	@Transactional
 	IssuedCode issue(UUID accountId) {
+		Account account = accounts.findLockedById(accountId).orElseThrow();
 		Instant now = clock.instant();
 		List<Instant> exhausted = repository.exhaustedSince(accountId, now.minus(LOCK), MAX_ATTEMPTS);
 		if (exhausted.size() >= EXHAUSTED_CODES_BEFORE_LOCK) {
@@ -84,7 +85,6 @@ class SecondFactorCodes {
 		repository.expireUnusedOf(accountId, now);
 		String code = codes.generate();
 		OneTimeCode saved = repository.save(new OneTimeCode(accountId, codes.hmac(code), now, now.plus(VALIDITY)));
-		Account account = accounts.findById(accountId).orElseThrow();
 		events.publishEvent(new SecondFactorCodeRequested(account.getPseudo(), account.getEmail(), code));
 		return new IssuedCode(saved.getId(), account.getEmail(), saved.getExpiresAt());
 	}

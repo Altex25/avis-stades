@@ -9,8 +9,9 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import fr.nomadesduballon.avisstades.moderation.DecisionNotices;
 import fr.nomadesduballon.avisstades.moderation.DecisionNotices.Notice;
@@ -58,7 +59,8 @@ class ModerationEmails {
 		this.baseUrl = baseUrl;
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void tellTheAuthor(ReviewModerated event) {
 		notices.of(event.decisionId())
 			.filter(notice -> notice.outcome() != DecisionOutcome.KEPT)
@@ -74,7 +76,8 @@ class ModerationEmails {
 			}));
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void tellTheReporters(ReviewModerated event) {
 		notices.of(event.decisionId())
 			.ifPresent(notice -> notice.reporters()
