@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +48,33 @@ class StadiumDataTests {
 				""").query(String.class).list();
 
 		assertThat(shared).contains("san-siro", "stadio-olimpico");
+	}
+
+	@Test
+	void knowsTheClubsOfTheSecondFrenchDivision() {
+		Map<String, String> stadiums = jdbc.sql("SELECT k.name, s.slug FROM club k JOIN stadium s ON s.id = k.stadium_id")
+			.query((row, index) -> Map.entry(row.getString("name"), row.getString("slug")))
+			.stream()
+			.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+
+		assertThat(stadiums).containsAllEntriesOf(Map.ofEntries(Map.entry("FC Annecy", "parc-des-sports-annecy"),
+				Map.entry("US Boulogne CO", "stade-de-la-liberation"),
+				Map.entry("Clermont Foot 63", "stade-gabriel-montpied"),
+				Map.entry("Dijon FCO", "stade-gaston-gerard"),
+				Map.entry("USL Dunkerque", "stade-marcel-tribut"),
+				Map.entry("Grenoble Foot 38", "stade-des-alpes"),
+				Map.entry("En Avant Guingamp", "stade-de-roudourou"),
+				Map.entry("Stade lavallois", "stade-francis-le-basser"),
+				Map.entry("FC Metz", "stade-saint-symphorien"),
+				Map.entry("Montpellier HSC", "stade-de-la-mosson"),
+				Map.entry("AS Nancy-Lorraine", "stade-marcel-picot"),
+				Map.entry("FC Nantes", "stade-de-la-beaujoire"),
+				Map.entry("Pau FC", "nouste-camp"),
+				Map.entry("Red Star FC", "stade-bauer"),
+				Map.entry("Stade de Reims", "stade-auguste-delaune"),
+				Map.entry("Rodez AF", "stade-paul-lignon"),
+				Map.entry("AS Saint-Étienne", "stade-geoffroy-guichard"),
+				Map.entry("FC Sochaux-Montbéliard", "stade-auguste-bonal")));
 	}
 
 	@Test
