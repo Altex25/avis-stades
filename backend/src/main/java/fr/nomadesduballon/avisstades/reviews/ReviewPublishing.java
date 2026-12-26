@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.nomadesduballon.avisstades.RequestRateLimiter;
@@ -53,6 +54,8 @@ class ReviewPublishing {
 
 	private final TransactionTemplate transaction;
 
+	private final TransactionTemplate reading;
+
 	private final Clock clock;
 
 	private final RequestRateLimiter limiter;
@@ -66,6 +69,9 @@ class ReviewPublishing {
 		this.photos = photos;
 		this.store = store;
 		this.transaction = new TransactionTemplate(transactions);
+		this.reading = new TransactionTemplate(transactions);
+		this.reading.setReadOnly(true);
+		this.reading.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
 		this.events = events;
 		this.clock = clock;
 		this.limiter = new RequestRateLimiter(clock, Duration.ofHours(1), REVIEWS_PER_ACCOUNT_PER_HOUR);
@@ -138,7 +144,7 @@ class ReviewPublishing {
 	}
 
 	private Optional<Publication> alreadyPublished(UUID author, UUID reviewId) {
-		return transaction.execute(status -> newReviews.authorOf(reviewId).map(existing -> {
+		return reading.execute(status -> newReviews.authorOf(reviewId).map(existing -> {
 			if (!existing.equals(author)) {
 				LOGGER.warn("Review refused for account {}: identifier of another author", author);
 				throw new ReviewIdentifierConflictException();

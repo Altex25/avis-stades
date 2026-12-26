@@ -40,7 +40,21 @@ submission. The tables and the averages exist since ADR 0013.
 ## Consequences
 
 - Photos are sent with the review since US10 (ADR 0017).
-- An author cannot correct nor delete a published review; the summary says so. Only deleting the account removes it.
+- An author cannot correct a published review; the summary says so.
+- Since US12 (#20, 26 December 2026), an author can delete any of their reviews, reported or hidden ones included, from « Mes avis »,
+  and write another one about the same visit: a person may erase what they wrote. The reports and the statement about it are erased
+  too (ADR 0016). The review of someone else is answered like an unknown one.
+- « Mes avis » asks for what follows the reviews already shown, not for a page number: a deletion would make a page skip a review. The
+  reason of a hidden review comes from `moderation` through `HidingReasons`, an interface of `reviews`, so that the modules keep
+  depending on each other one way only.
+- **Accepted risk**: a submission sent again after its review was deleted publishes it again. It takes a lost answer, then a deletion
+  from another page, then a retry from the first one. The identifier of a deleted review is free again, for any account: a past
+  decision of the journal could then point to the new review. Nothing about the former author is revealed.
+- When an author deletes a reported review, the members who reported it are not told: there is nothing left to examine, and the
+  answer would reveal nothing more than the page of the stadium does.
+- After a backup is restored, the reviews that their authors deleted since come back, like deleted accounts (ADR 0011): delete them
+  again from the lines `Review … deleted by its author …` of the log.
+- A review deleted from another tab can still make the list skip one until the page is read again.
 - The counter restarts with the application and counts per instance.
 - Averages are computed right after the publication: the page of the stadium reads them once more two seconds later.
 - Reloading the page of the form loses the entry until US11; the browser warns first.

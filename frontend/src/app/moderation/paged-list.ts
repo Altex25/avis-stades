@@ -47,6 +47,14 @@ export class PagedList<T extends { id: string }> {
     }
   }
 
+  /** Takes an item away; returns the one that takes its place, or else the last one left. */
+  remove(id: string): T | null {
+    const before = this.items() ?? [];
+    const left = before.filter((item) => item.id !== id);
+    this.items.set(left);
+    return left[before.findIndex((item) => item.id === id)] ?? left.at(-1) ?? null;
+  }
+
   private append(items: T[], hasMore: boolean): void {
     const before = this.items();
     const known = new Set(before?.map((item) => item.id));

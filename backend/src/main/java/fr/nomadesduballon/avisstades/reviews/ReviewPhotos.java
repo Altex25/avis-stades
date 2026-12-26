@@ -83,12 +83,13 @@ class ReviewPhotos implements PhotoUsage {
 	}
 
 	/**
-	 * Erases the files of every photo of an author, once the transaction of the caller is committed.
+	 * Erases the files of every photo of these reviews, once the transaction of the caller is committed.
 	 */
-	void discardThoseOf(UUID author) {
-		store.discard(jdbc.sql("""
-				SELECT p.photo_key FROM review_photo p JOIN review r ON r.id = p.review_id WHERE r.author_id = :author
-				""").param("author", author).query(UUID.class).list());
+	void discardThoseOf(Collection<UUID> reviewIds) {
+		store.discard(jdbc.sql("SELECT photo_key FROM review_photo WHERE review_id IN (:ids)")
+			.param("ids", reviewIds)
+			.query(UUID.class)
+			.list());
 	}
 
 	@Override

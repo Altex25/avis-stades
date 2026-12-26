@@ -68,7 +68,10 @@ class SecurityConfiguration {
 			.requestMatchers(HttpMethod.GET, "/api/session").permitAll()
 			.requestMatchers(HttpMethod.POST, "/api/session/code", "/api/session/code/verification").authenticated()
 			.requestMatchers(HttpMethod.POST, "/api/stadiums/*/reviews", "/api/reviews/*/reports").authenticated()
-			.requestMatchers(HttpMethod.GET, "/api/account").authenticated()
+			.requestMatchers(HttpMethod.GET, "/api/account", "/api/account/reviews",
+					"/api/account/reviews/*/photos/*")
+			.authenticated()
+			.requestMatchers(HttpMethod.DELETE, "/api/account/reviews/*").authenticated()
 			.requestMatchers(HttpMethod.POST, "/api/account/deletion").authenticated()
 			.requestMatchers("/api/moderation/**").access(moderators.hasRole("MODERATOR"))
 			.requestMatchers("/api/admin/**").access(admins.hasRole("ADMIN"))

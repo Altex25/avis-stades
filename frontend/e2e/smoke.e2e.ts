@@ -1081,6 +1081,72 @@ test.describe('single deployable', () => {
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
 
+    test('deletes a review with the keyboard only', async ({ page }) => {
+      await page.route('**/api/session', (route) =>
+        route.fulfill({ json: { pseudo: 'Sophie', role: 'MEMBER', secondFactor: false } }),
+      );
+      const review = (id: string, stadium: string, changes = {}) => ({
+        id,
+        author: 'Sophie',
+        visitedOn: '2026-10-18',
+        publishedAt: '2026-10-20T10:00:00Z',
+        rating: 2.4,
+        ratings: [{ criterion: 'ACCESS', value: 4 }],
+        totalCost: 146,
+        transport: 'TRAIN',
+        comment: 'Anticonstitutionnellement'.repeat(8),
+        demo: false,
+        photos: [],
+        stadium: { slug: 'san-siro', name: stadium },
+        departureCity: 'Lille',
+        hidden: false,
+        hiding: null,
+        ...changes,
+      });
+      const hiding = {
+        decidedAt: '2026-10-21T10:00:00Z',
+        ground: 'OFFENSIVE',
+        statement: 'Insulte le personnel.',
+      };
+      let left = [
+        review('r1', 'San Siro'),
+        review('r2', 'Parc des Princes', { hidden: true, hiding }),
+      ];
+      await page.route(/\/api\/account\/reviews\?offset=0$/, (route) =>
+        route.fulfill({ json: { total: left.length, hasMore: false, reviews: left } }),
+      );
+      await page.route('**/api/account/reviews/*', (route) => {
+        left = left.filter(({ id }) => !route.request().url().endsWith(id));
+        return route.fulfill({ status: 204 });
+      });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto('mon-compte/avis');
+
+      await expect(page.getByText('Insulte le personnel.')).toBeVisible();
+      await page.getByText('Voir mon avis sur San Siro').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('visible de vous seul').first()).toBeVisible();
+      expect((await axe(page)).violations).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+
+      await page.getByRole('button', { name: 'Supprimer mon avis sur San Siro' }).focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: /^Supprimer votre avis sur San Siro/ });
+      await expect(dialog.getByRole('button', { name: "Garder l'avis" })).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+
+      await expect(page.getByRole('status')).toContainText('Votre avis sur San Siro est supprimé.');
+      await expect(page.getByRole('heading', { name: 'Parc des Princes' })).toBeFocused();
+      await page.getByRole('button', { name: 'Supprimer mon avis sur Parc des Princes' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+      await expect(page.getByText("Vous n'avez aucun avis.")).toBeFocused();
+      expect((await axe(page)).violations).toEqual([]);
+    });
+
     test('deletes the account accessibly', async ({ page }) => {
       await page.route('**/api/session', (route) =>
         route.fulfill({ json: { pseudo: 'ogcn_06', role: 'MEMBER', secondFactor: false } }),

@@ -41,6 +41,11 @@ export const routes: Routes = [
   { path: 'verification', component: VerifyEmail, title: "Confirmation de l'adresse e-mail" },
   { path: 'nouveau-lien', component: ResendLink, title: 'Nouveau lien de confirmation' },
   { path: 'mon-compte', component: MyAccountPage, title: 'Mon compte' },
+  {
+    path: 'mon-compte/avis',
+    loadComponent: () => import('./my-account/my-reviews').then((reviews) => reviews.MyReviews),
+    title: 'Mes avis',
+  },
   { path: 'mon-compte/suppression', component: AccountDeletion, title: 'Supprimer mon compte' },
   { path: 'conditions-utilisation', component: TermsOfUse, title: "Conditions d'utilisation" },
   {

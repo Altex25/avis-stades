@@ -22,7 +22,7 @@ import fr.nomadesduballon.avisstades.reviews.InvalidReviewException.FieldError;
  * Turns refused requests on reviews into problem details that do not echo what was sent. Invalid fields are listed in
  * the {@code errors} property with a stable code, so that the PWA can attach a message to each field.
  */
-@RestControllerAdvice(assignableTypes = ReviewController.class)
+@RestControllerAdvice(assignableTypes = { ReviewController.class, MyReviewsController.class })
 class ReviewErrors {
 
 	@ExceptionHandler({ HandlerMethodValidationException.class, MethodArgumentTypeMismatchException.class,
