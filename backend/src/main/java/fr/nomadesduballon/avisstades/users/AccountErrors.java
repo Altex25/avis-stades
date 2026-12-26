@@ -38,6 +38,11 @@ class AccountErrors {
 				List.of(new FieldError("password", exception.code())));
 	}
 
+	@ExceptionHandler(WrongPasswordException.class)
+	ProblemDetail wrongPassword() {
+		return withErrors(HttpStatus.BAD_REQUEST, "Wrong password", List.of(new FieldError("password", "wrong")));
+	}
+
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	ResponseEntity<ProblemDetail> concurrentRegistration(DataIntegrityViolationException exception) {
 		String message = String.valueOf(exception.getMostSpecificCause().getMessage());
@@ -72,7 +77,8 @@ class AccountErrors {
 	 * Invalid field of a request.
 	 *
 	 * @param field name of the field
-	 * @param code reason: {@code required}, {@code invalid}, {@code weak}, {@code too-long} or {@code taken}
+	 * @param code reason: {@code required}, {@code invalid}, {@code weak}, {@code too-long},
+	 * {@code wrong} or {@code taken}
 	 */
 	record FieldError(String field, String code) {
 	}

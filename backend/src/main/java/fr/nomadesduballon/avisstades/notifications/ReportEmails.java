@@ -4,8 +4,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import fr.nomadesduballon.avisstades.moderation.ReviewReported;
 import fr.nomadesduballon.avisstades.stadiums.StadiumDirectory;
@@ -35,7 +36,8 @@ class ReportEmails {
 		this.stadiums = stadiums;
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void on(ReviewReported event) {
 		contacts.of(event.reporterId())
 			.ifPresent(reporter -> mailer.sendIfHalfOfTheCeilingIsFree(reporter.email(),

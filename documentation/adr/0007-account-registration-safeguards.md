@@ -36,14 +36,23 @@ review of the decisions.
   account created with someone else's address is only bound to a password once its owner confirms it. The requested
   pseudo becomes unavailable in every case: by the new account, or by a reservation kept 7 days.
 - **Verification**: a 32-byte random token, stored as a SHA-256 hash, valid 24 hours, single use, replaced when a new
-  link is requested. The page opened from the e-mail confirms only after an explicit click, so that a mail scanner
-  opening the link does not confirm the account.
+  link is sent. The page opened from the e-mail asks for the password of the registration, so that neither a mail
+  scanner opening the link nor someone else who registered the same address in the meantime can bind it to a password
+  its owner did not choose (#122, 26 December 2026; an explicit click was enough before). An owner who forgot the
+  password registers again with the same address.
 - **Abuse limits**, held in memory:
   - per client: 10 registrations and 10 link requests per hour, loose enough for supporters sharing one network;
-  - per recipient: 3 e-mails per address per day, the key an attacker cannot forge;
+  - per recipient: 3 e-mails per address per day, the key an attacker cannot forge. Beyond, the last link sent stays
+    usable and the registration is left as it was (#122);
+  - per account: 10 passwords per hour tried on a verification link;
   - overall: 250 e-mails per day, below the provider's quota; reaching it is logged.
 - **Purge**: every night, registrations not confirmed within 7 days, used or expired tokens and expired pseudo
   reservations are deleted.
+
+- **Sending**: e-mails leave after the commit, in the background and outside any transaction (`@Async` and
+  `@TransactionalEventListener` instead of `@ApplicationModuleListener`), so that a slow provider does not hold the few
+  database connections of the instance and stop the whole site (#122). Spring Modulith still records each publication
+  until it succeeds.
 
 ## Consequences
 
@@ -54,6 +63,12 @@ review of the decisions.
   `X-Forwarded-For` sent by the client, so Spring's `ForwardedHeaderFilter`, which takes the leftmost value, let a
   client choose its key (#73). The application now uses Tomcat's `RemoteIpValve`, which takes the rightmost address
   that is not a trusted proxy, i.e. the one appended by the Clever Cloud load balancer (ADR 0006). The per-recipient and overall limits do not depend on the client address.
+- **Accepted residual risks**, to settle before production (#71):
+  - the three e-mails a day are shared by the owner of an address and anyone who registers it: a stranger can still delay
+    the registration of an address day after day, but no longer choose its password;
+  - sending the same registration twice tells an address with a confirmed account (the reserved pseudo is refused the
+    second time) from a new one;
+  - a link is replaced even when the global ceiling of e-mails or a failure of the provider stops the new one.
 - The terms of use are a provisional draft. Production requires the association to validate them, together with the
   GDPR information notice (article 13), the processing register entry and the data processing agreement with Brevo.
 - The sender domain is the developer's for now; production must use a domain the association controls.

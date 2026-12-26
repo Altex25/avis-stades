@@ -46,6 +46,7 @@ class AccountEmailsTests {
 		assertThat(message.getSubject()).contains("Les Nomades du Ballon").contains("confirmez votre adresse e-mail");
 		assertThat(message.getText()).contains("Bonjour Julien")
 			.contains("https://recette.example.org/avis-stades/verification?jeton=abc")
+			.contains("saisissez le mot de passe choisi à l'inscription")
 			.contains("Confirmer mon adresse")
 			.contains("24 heures");
 	}

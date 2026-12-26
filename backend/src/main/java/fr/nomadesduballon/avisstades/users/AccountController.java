@@ -53,7 +53,7 @@ class AccountController {
 	@PostMapping("/verifications")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void verify(@Valid @RequestBody VerificationRequest request) {
-		registration.verify(request.token());
+		registration.verify(request.token(), request.password());
 	}
 
 	@PostMapping("/verification-links")
@@ -79,11 +79,12 @@ class AccountController {
 	}
 
 	/**
-	 * Token received in a verification link.
+	 * Confirmation of an address.
 	 *
-	 * @param token token of the link
+	 * @param token token received in the verification link
+	 * @param password password chosen at registration
 	 */
-	record VerificationRequest(@NotBlank @Size(max = 64) String token) {
+	record VerificationRequest(@NotBlank @Size(max = 64) String token, @NotBlank @Size(max = 128) String password) {
 	}
 
 	/**

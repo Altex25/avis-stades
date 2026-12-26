@@ -5,8 +5,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import fr.nomadesduballon.avisstades.users.AccountDeletionEmailRequested;
 import fr.nomadesduballon.avisstades.users.AccountRoleChanged;
@@ -36,13 +37,15 @@ class AccountEmails {
 		this.baseUrl = baseUrl;
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void on(VerificationEmailRequested event) {
 		mailer.send(event.email(), "Avis Stades, Les Nomades du Ballon : confirmez votre adresse e-mail", """
 				Bonjour %s,
 
 				Vous venez de créer un compte sur Avis Stades, la plateforme d'avis sur les stades de l'association
-				Les Nomades du Ballon. Pour l'activer, ouvrez ce lien puis cliquez sur « Confirmer mon adresse » :
+				Les Nomades du Ballon. Pour l'activer, ouvrez ce lien, saisissez le mot de passe choisi à l'inscription,
+				puis cliquez sur « Confirmer mon adresse » :
 				%s
 
 				Ce lien est valable 24 heures et ne peut servir qu'une fois.
@@ -53,7 +56,8 @@ class AccountEmails {
 				""".formatted(event.pseudo(), event.verificationLink()));
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void on(SecondFactorCodeRequested event) {
 		mailer.sendRegardlessOfCeiling(event.email(), "Avis Stades, Les Nomades du Ballon : votre code de confirmation", """
 				Bonjour %s,
@@ -70,7 +74,8 @@ class AccountEmails {
 				""".formatted(event.pseudo(), event.code()));
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void on(AccountRoleChanged event) {
 		mailer.sendRegardlessOfCeiling(event.email(), "Avis Stades, Les Nomades du Ballon : votre rôle a changé", """
 				Bonjour %s,
@@ -85,7 +90,8 @@ class AccountEmails {
 				roleRights(event.newRole())));
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void on(AccountDeletionEmailRequested event) {
 		mailer.sendRegardlessOfCeiling(event.email(), "Avis Stades, Les Nomades du Ballon : votre compte a été supprimé", """
 				Bonjour %s,
@@ -119,7 +125,8 @@ class AccountEmails {
 		};
 	}
 
-	@ApplicationModuleListener
+	@Async
+	@TransactionalEventListener
 	void on(RegistrationAttemptedWithExistingEmail event) {
 		mailer.send(event.email(), "Avis Stades, Les Nomades du Ballon : tentative d'inscription avec votre adresse", """
 				Bonjour %s,
