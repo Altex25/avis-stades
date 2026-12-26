@@ -328,6 +328,23 @@ La recette tourne sur Clever Cloud, en région Paris, à l'adresse https://recet
   administrateur doit d'abord en nommer un autre. Après la restauration d'une sauvegarde, les comptes supprimés
   depuis la date de la sauvegarde reviennent : les supprimer de nouveau d'après les lignes `Account … deleted` du
   journal. Choix et limites : [ADR 0011](documentation/adr/0011-account-deletion.md).
+- **Restauration de la base** : au démarrage et chaque nuit, l'application efface ce qui semble abandonné (avis sans compte, photos sans
+  avis). Une base à moitié restaurée lui ferait effacer des photos, qui n'ont pas de sauvegarde
+  ([#135](https://github.com/Altex25/avis-stades/issues/135)). Dans l'ordre :
+  1. Retirer la variable `PHOTO_BUCKET`, ce qui protège les photos, puis arrêter l'application (workflow « Recette power », action
+     `stop`).
+  2. Restaurer, puis comparer le nombre de lignes de `user_account`, `review`, `review_photo` et `stadium_photo` avec la sauvegarde.
+  3. Démarrer sans la variable (action `start`) et lire le journal : aucune ligne « nothing is erased » ne doit apparaître. Les photos
+     ne s'affichent pas encore, c'est normal.
+  4. Remettre la variable et redémarrer.
+
+  Les avis supprimés depuis la date de la sauvegarde reviennent eux aussi, sans leurs photos ([ADR 0014](documentation/adr/0014-submitting-a-review.md),
+  [ADR 0016](documentation/adr/0016-handling-reports.md)).
+- **« Nothing is erased » dans le journal** : la base ne connaît plus une part anormale des photos, ou aucun auteur d'avis n'a de compte.
+  Rien n'a été effacé, mais la protection est partielle : retirer `PHOTO_BUCKET` tout de suite et redémarrer, puis vérifier la base. Si
+  elle est saine, les photos en trop viennent d'une panne du stockage : remettre `PHOTO_BUCKET`, donner à `APP_PHOTOS_CLEANUP_FEW` le
+  nombre de photos annoncé par le journal, redémarrer, puis retirer cette variable. Si elle ne connaît aucune photo, publier d'abord
+  une photo de stade.
 - **Bandeau et indexation** : la recette affiche un bandeau « Environnement de test » et demande aux moteurs
   de recherche de ne pas l'indexer (`X-Robots-Tag: noindex, nofollow`).
 - **Identifiants** : secrets `CLEVER_TOKEN` et `CLEVER_SECRET`, variables `CLEVER_APP_ID` et `RECETTE_URL`,

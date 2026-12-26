@@ -119,7 +119,18 @@ class ReviewErasureTests {
 	}
 
 	@Test
+	void erasesNothingWhenNoAuthorHasAnAccount() {
+		samples.on(LENS).by(UUID.randomUUID()).save();
+		samples.on(MILAN).by(UUID.randomUUID()).save();
+
+		erasure.eraseOrphans();
+
+		assertThat(reviews()).hasSize(2);
+	}
+
+	@Test
 	void goesOnWhenOneErasureFails() {
+		samples.on(MILAN).save();
 		UUID stubborn = UUID.randomUUID();
 		samples.on(LENS).by(stubborn).save();
 		for (int other = 0; other < 5; other++) {
@@ -134,7 +145,7 @@ class ReviewErasureTests {
 		try {
 			assertThatNoException().isThrownBy(erasure::eraseOrphans);
 
-			assertThat(reviews()).hasSize(1);
+			assertThat(reviews()).hasSize(2);
 		}
 		finally {
 			jdbc.sql("DROP FUNCTION refuse_erasure CASCADE").update();
@@ -144,10 +155,11 @@ class ReviewErasureTests {
 	@Test
 	void catchesUpAtStartup() {
 		samples.on(LENS).by(UUID.randomUUID()).save();
+		UUID kept = samples.on(MILAN).save();
 
 		start();
 
-		assertThat(reviews()).isEmpty();
+		assertThat(reviews()).containsExactly(kept);
 	}
 
 	@Test

@@ -121,13 +121,20 @@ class ReviewErasure {
 
 	/**
 	 * Erases the reviews whose author no longer has an account. Authors are read before accounts: the other way round,
-	 * the review of a brand new account would look like an orphan. A failure is logged and does not stop the others.
+	 * the review of a brand new account would look like an orphan. When none of the authors has an account, the accounts
+	 * are more likely to be missing from a badly restored database, and nothing is erased. A failure is logged and does
+	 * not stop the others.
 	 */
 	void eraseOrphans() {
 		try {
 			Set<UUID> orphans = new HashSet<>(
 					jdbc.sql("SELECT DISTINCT author_id FROM review").query(UUID.class).list());
-			orphans.removeAll(accounts.of(orphans).keySet());
+			Set<UUID> known = accounts.of(orphans).keySet();
+			if (known.isEmpty() && !orphans.isEmpty()) {
+				LOGGER.error("None of the {} authors of reviews has an account: nothing is erased", orphans.size());
+				return;
+			}
+			orphans.removeAll(known);
 			for (UUID author : orphans) {
 				try {
 					eraseReviewsOf(author);

@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -23,7 +24,8 @@ import fr.nomadesduballon.avisstades.photos.S3Storage.StoredFile;
 /**
  * Erases the files that nobody uses, left by a publication that failed or by an erasure that did not reach the storage.
  * Files of the last day are left alone, as their review may be about to be saved. If a module cannot tell what it uses,
- * nothing is erased.
+ * nothing is erased. Nor is anything when the database knows none of the photos, or when more than a few of them, and
+ * more than a quarter, are unknown to it: it is then more likely to be empty or badly restored than the photos unused.
  */
 @Component
 class PhotoCleanup {
@@ -38,10 +40,14 @@ class PhotoCleanup {
 
 	private final Clock clock;
 
-	PhotoCleanup(S3Storage storage, List<PhotoUsage> usages, Clock clock) {
+	private final int few;
+
+	PhotoCleanup(S3Storage storage, List<PhotoUsage> usages, Clock clock,
+			@Value("${app.photos.cleanup-few:20}") int few) {
 		this.storage = storage;
 		this.usages = usages;
 		this.clock = clock;
+		this.few = few;
 	}
 
 	/**
@@ -58,28 +64,45 @@ class PhotoCleanup {
 			return;
 		}
 		Instant limit = clock.instant().minus(SAFETY);
+		Set<UUID> known = new HashSet<>();
+		Map<String, UUID> unused = new HashMap<>();
 		try {
-			storage.list(files -> eraseUnusedOf(files.stream().filter(file -> file.modifiedAt().isBefore(limit)).toList()));
+			storage.list(files -> sort(files, limit, known, unused));
+			eraseAll(unused, known.size());
 		}
 		catch (RuntimeException ex) {
 			LOGGER.error("Unused photos could not be erased", ex);
 		}
 	}
 
-	private void eraseUnusedOf(List<StoredFile> files) {
-		Map<String, UUID> keys = new HashMap<>();
-		files.forEach(file -> keyOf(file.name()).ifPresent(key -> keys.put(file.name(), key)));
+	private void sort(List<StoredFile> files, Instant limit, Set<UUID> known, Map<String, UUID> unused) {
+		Map<StoredFile, UUID> keys = new HashMap<>();
+		files.forEach(file -> keyOf(file.name()).ifPresent(key -> keys.put(file, key)));
 		if (keys.isEmpty()) {
 			return;
 		}
 		Set<UUID> searched = Set.copyOf(keys.values());
 		Set<UUID> used = new HashSet<>();
 		usages.forEach(usage -> used.addAll(usage.used(searched)));
-		keys.values().removeAll(used);
-		if (!keys.isEmpty()) {
-			storage.delete(keys.keySet());
-			LOGGER.info("{} unused photo files erased", keys.size());
+		known.addAll(used);
+		keys.forEach((file, key) -> {
+			if (!used.contains(key) && file.modifiedAt().isBefore(limit)) {
+				unused.put(file.name(), key);
+			}
+		});
+	}
+
+	private void eraseAll(Map<String, UUID> unused, int known) {
+		int unknown = Set.copyOf(unused.values()).size();
+		if (unknown == 0) {
+			return;
 		}
+		if (known == 0 || unknown > few && unknown * 3 > known) {
+			LOGGER.error("{} of {} photos are unknown to the database: nothing is erased", unknown, known + unknown);
+			return;
+		}
+		storage.delete(unused.keySet());
+		LOGGER.info("{} unused photo files erased", unused.size());
 	}
 
 	private static Optional<UUID> keyOf(String name) {
