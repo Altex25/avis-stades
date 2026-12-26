@@ -477,7 +477,7 @@ describe('ReviewForm', () => {
     ]);
     expect(page.textContent).toContain('Belle <b>ambiance</b>.');
     expect(text(page)).toContain(
-      'Votre avis sera publié tout de suite sous le pseudo Marc62. Vous ne pourrez plus le modifier.',
+      'Votre avis sera publié tout de suite sous le pseudo Marc62. Vous ne pourrez plus le modifier, mais vous pourrez le supprimer depuis « Mon compte ».',
     );
     expect(page.querySelector('dd b, p b')).toBeNull();
     expect(button('Publier mon avis')).toBeDefined();

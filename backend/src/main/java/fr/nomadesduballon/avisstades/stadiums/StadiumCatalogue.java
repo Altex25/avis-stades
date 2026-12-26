@@ -2,7 +2,10 @@ package fr.nomadesduballon.avisstades.stadiums;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -92,6 +95,18 @@ class StadiumCatalogue implements StadiumDirectory {
 	@Override
 	public Optional<String> nameOf(UUID stadiumId) {
 		return jdbc.sql("SELECT name FROM stadium WHERE id = :id").param("id", stadiumId).query(String.class).optional();
+	}
+
+	@Override
+	public Map<UUID, StadiumLabel> labels(Collection<UUID> stadiumIds) {
+		if (stadiumIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<UUID, StadiumLabel> labels = new HashMap<>();
+		jdbc.sql("SELECT id, slug, name FROM stadium WHERE id IN (:ids)").param("ids", stadiumIds).query(row -> {
+			labels.put(row.getObject("id", UUID.class), new StadiumLabel(row.getString("slug"), row.getString("name")));
+		});
+		return labels;
 	}
 
 	private static StadiumSummary summary(ResultSet row, int index) throws SQLException {

@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -109,6 +110,19 @@ class Decisions {
 		return jdbc.sql("""
 				SELECT id FROM moderation_decision WHERE review_id = :review ORDER BY decided_at DESC, id DESC LIMIT 1
 				""").param("review", review).query(UUID.class).optional();
+	}
+
+	/**
+	 * Last decision about each of these reviews; those never decided are absent.
+	 */
+	List<StoredDecision> lastAbout(Collection<UUID> reviews) {
+		if (reviews.isEmpty()) {
+			return List.of();
+		}
+		return jdbc.sql("""
+				SELECT DISTINCT ON (review_id) * FROM moderation_decision WHERE review_id IN (:reviews)
+				ORDER BY review_id, decided_at DESC, id DESC
+				""").param("reviews", reviews).query(Decisions::decision).list();
 	}
 
 	private static StoredDecision decision(ResultSet line, int index) throws SQLException {

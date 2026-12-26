@@ -3,8 +3,10 @@ package fr.nomadesduballon.avisstades.moderation;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -311,6 +313,42 @@ class ModerationTests {
 			.doesNotContain("BANNI");
 		assertThat(decide(moderator, UUID.randomUUID(), hide(1, "Faux"))).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(get("queue")).bodyJson().isLenientlyEqualTo("{\"total\":1}");
+	}
+
+	@Test
+	void leavesNothingBehindWhenTheAuthorDeletesAtTheSameTime() throws Exception {
+		UUID author = samples.account();
+		RequestPostProcessor token = RealCsrfToken.from(mvc);
+		for (int attempt = 0; attempt < 5; attempt++) {
+			UUID review = samples.on(LENS).by(author).save();
+			report(review, ReportReason.FAKE, MONDAY);
+			CyclicBarrier together = new CyclicBarrier(2);
+			try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+				Future<Integer> hiding = pool.submit(() -> {
+					together.await(5, SECONDS);
+					return decide(moderator, review, hide(1, "Faux"), token).getResponse().getStatus();
+				});
+				Future<Integer> deleting = pool.submit(() -> {
+					together.await(5, SECONDS);
+					return mvc.delete()
+						.uri("/api/account/reviews/{id}", review)
+						.with(user(author.toString()).roles("MEMBER"))
+						.with(token)
+						.exchange()
+						.getResponse()
+						.getStatus();
+				});
+
+				assertThat(hiding.get(20, SECONDS)).isIn(204, 404);
+				assertThat(deleting.get(20, SECONDS)).isEqualTo(204);
+			}
+			assertThat(jdbc.sql("SELECT count(*) FROM review").query(Integer.class).single()).isZero();
+		}
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+			assertThat(jdbc.sql("SELECT count(*) FROM report").query(Integer.class).single()).isZero();
+			assertThat(jdbc.sql("SELECT count(*) FROM moderation_decision WHERE NOT erased").query(Integer.class).single())
+				.isZero();
+		});
 	}
 
 	private void assertOutdated(MvcTestResult result) {

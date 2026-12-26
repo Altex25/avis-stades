@@ -1,5 +1,6 @@
 package fr.nomadesduballon.avisstades.reviews;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,9 +22,9 @@ import fr.nomadesduballon.avisstades.users.AccountDeleted;
 import fr.nomadesduballon.avisstades.users.AccountPseudos;
 
 /**
- * Erases the reviews of deleted accounts, with their ratings, costs, photos and departure city: as soon as the deletion is
- * announced, and at startup and each night for the reviews left without account, because an event whose handling
- * failed is not sent again.
+ * Erases reviews with their ratings, costs, photos and departure city: the one that its author no longer wants, and
+ * those of deleted accounts, as soon as the deletion is announced, and at startup and each night for the reviews left
+ * without account, because an event whose handling failed is not sent again.
  */
 @Component
 class ReviewErasure {
@@ -72,17 +73,47 @@ class ReviewErasure {
 	 */
 	void eraseReviewsOf(UUID author) {
 		transaction.executeWithoutResult(status -> {
-			photos.discardThoseOf(author);
-			List<ReviewDeleted> erased = jdbc.sql("DELETE FROM review WHERE author_id = :author RETURNING id, stadium_id")
+			List<UUID> reviews = jdbc.sql("SELECT id FROM review WHERE author_id = :author FOR UPDATE")
 				.param("author", author)
-				.query((line, index) -> new ReviewDeleted(line.getObject("id", UUID.class),
-						line.getObject("stadium_id", UUID.class)))
+				.query(UUID.class)
 				.list();
-			erased.forEach(events::publishEvent);
-			if (!erased.isEmpty()) {
-				LOGGER.info("{} reviews of the deleted account {} erased", erased.size(), author);
+			if (!reviews.isEmpty()) {
+				erase(reviews);
+				LOGGER.info("{} reviews of the deleted account {} erased", reviews.size(), author);
 			}
 		});
+	}
+
+	/**
+	 * Erases a review, hidden or not, if this account wrote it, and announces it.
+	 * @return whether there was such a review
+	 */
+	boolean eraseOwn(UUID author, UUID review) {
+		boolean own = Boolean.TRUE.equals(transaction.execute(status -> {
+			List<UUID> found = jdbc.sql("SELECT id FROM review WHERE id = :id AND author_id = :author FOR UPDATE")
+				.param("id", review)
+				.param("author", author)
+				.query(UUID.class)
+				.list();
+			if (!found.isEmpty()) {
+				erase(found);
+			}
+			return !found.isEmpty();
+		}));
+		if (own) {
+			LOGGER.info("Review {} deleted by its author {}", review, author);
+		}
+		return own;
+	}
+
+	private void erase(Collection<UUID> reviews) {
+		photos.discardThoseOf(reviews);
+		jdbc.sql("DELETE FROM review WHERE id IN (:ids) RETURNING id, stadium_id")
+			.param("ids", reviews)
+			.query((line, index) -> new ReviewDeleted(line.getObject("id", UUID.class),
+					line.getObject("stadium_id", UUID.class)))
+			.list()
+			.forEach(events::publishEvent);
 	}
 
 	/**

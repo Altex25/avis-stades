@@ -25,7 +25,7 @@ class AccountRegistration {
 
 	private static final Logger LOG = LoggerFactory.getLogger(AccountRegistration.class);
 
-	static final String TERMS_VERSION = "2026-12-26-provisional";
+	static final String TERMS_VERSION = "2026-12-26b-provisional";
 
 	static final Duration LINK_VALIDITY = Duration.ofHours(24);
 

@@ -64,7 +64,7 @@ interface Part {
     <p class="rounded-md bg-slate-100 p-3">
       Votre avis sera publié tout de suite sous le pseudo
       <span class="font-semibold wrap-anywhere">{{ pseudo() }}</span>. Vous ne pourrez plus le
-      modifier.
+      modifier, mais vous pourrez le supprimer depuis « Mon compte ».
     </p>
   `,
 })

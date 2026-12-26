@@ -340,7 +340,7 @@ describe('ModeratedReview', () => {
 
   it('explains that the review no longer exists', async () => {
     await open(null, 404);
-    expect(text(page)).toContain("Cet avis n'existe plus : son auteur a supprimé son compte.");
+    expect(text(page)).toContain("Cet avis n'existe plus : il a été supprimé.");
     expect(page.querySelector('textarea')).toBeNull();
   });
 
@@ -350,9 +350,7 @@ describe('ModeratedReview', () => {
     deciding().flush(null, { status: 404, statusText: 'Not Found' });
     await settle();
 
-    expect(text(document.activeElement)).toBe(
-      "Cet avis n'existe plus : son auteur a supprimé son compte.",
-    );
+    expect(text(document.activeElement)).toBe("Cet avis n'existe plus : il a été supprimé.");
     expect(page.querySelector('textarea')).toBeNull();
   });
 

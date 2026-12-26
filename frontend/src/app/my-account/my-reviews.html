@@ -1,0 +1,187 @@
+<div class="mx-auto max-w-2xl pt-6 md:pt-10">
+  <p>
+    <a routerLink="/mon-compte" class="btn-secondary"
+      ><span aria-hidden="true">←</span> Mon compte</a
+    >
+  </p>
+  <h1
+    id="my-reviews-title"
+    tabindex="-1"
+    class="mt-4 text-2xl font-bold focus:outline-none md:text-3xl"
+  >
+    Mes avis
+  </h1>
+  @if (visitor()) {
+    <p
+      id="my-reviews-visitor"
+      tabindex="-1"
+      class="mt-3 text-slate-700 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700"
+    >
+      {{ expired() }} Connectez-vous pour voir vos avis.
+    </p>
+    <p class="mt-6"><a routerLink="/connexion" class="btn-secondary">Se connecter</a></p>
+  } @else if (list(); as own) {
+    <p role="status" class="mt-3 font-medium text-green-900 empty:mt-0">{{ status() }}</p>
+    @if (own.items(); as reviews) {
+      @if (reviews.length > 0) {
+        <p class="mt-3 text-slate-700">{{ total() }} avis, du plus récent au plus ancien</p>
+      } @else if (!own.hasMore()) {
+        <p
+          id="my-reviews-empty"
+          tabindex="-1"
+          class="mt-3 text-slate-700 focus:outline-2 focus:outline-offset-2 focus:outline-blue-700"
+        >
+          Vous n'avez aucun avis.
+        </p>
+        <p class="mt-6"><a routerLink="/" class="btn-secondary">Trouver un stade</a></p>
+      }
+      <ul role="list" data-my-reviews class="mt-4 space-y-4">
+        @for (review of reviews; track review.id) {
+          <li class="rounded-lg border border-slate-200 p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2
+                [id]="'my-review-' + review.id"
+                tabindex="-1"
+                class="min-w-0 text-lg font-semibold wrap-anywhere focus:outline-2 focus:outline-offset-2 focus:outline-blue-700"
+              >
+                <a [routerLink]="['/stades', review.stadium.slug]">{{ review.stadium.name }}</a>
+              </h2>
+              <p
+                [class]="
+                  'rounded-full border px-2 text-sm font-medium ' +
+                  (review.hidden
+                    ? 'border-red-200 bg-red-50 text-red-800'
+                    : 'border-green-200 bg-green-50 text-green-900')
+                "
+              >
+                {{ review.hidden ? 'Masqué' : 'Publié' }}
+              </p>
+            </div>
+            <p class="mt-1 text-sm text-slate-600">
+              Visite du {{ dayText(review.visitedOn) }}, publié le
+              {{ instantText(review.publishedAt) }}
+            </p>
+            @if (review.rating !== null || review.totalCost !== null) {
+              <p class="mt-1 flex flex-wrap gap-x-4 text-slate-700">
+                @if (review.rating !== null) {
+                  <span class="font-semibold">{{ ratingText(review.rating) }}</span>
+                }
+                @if (review.totalCost !== null) {
+                  <span>Déplacement : {{ euros(review.totalCost) }}</span>
+                }
+              </p>
+            }
+            @if (review.hidden) {
+              <div class="mt-3 rounded-md bg-slate-100 p-3">
+                @if (review.hiding; as hiding) {
+                  <p>
+                    Masqué par la modération le {{ instantText(hiding.decidedAt) }}. Motif :
+                    {{ reasonLabel(hiding.ground).toLowerCase() }}.
+                  </p>
+                  @if (hiding.statement) {
+                    <p class="mt-1 whitespace-pre-line wrap-anywhere">{{ hiding.statement }}</p>
+                  }
+                } @else {
+                  <p>Masqué par la modération.</p>
+                }
+              </div>
+            }
+            <details class="mt-3">
+              <summary
+                class="w-fit cursor-pointer text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                Voir mon avis<span class="sr-only">
+                  sur {{ review.stadium.name }}, visite du {{ dayText(review.visitedOn) }}</span
+                >
+              </summary>
+              @if (review.comment) {
+                <p
+                  data-comment
+                  class="mt-2 whitespace-pre-line wrap-anywhere text-slate-700"
+                  [textContent]="review.comment"
+                ></p>
+              } @else {
+                <p class="mt-2 text-slate-600">Sans commentaire</p>
+              }
+              <app-review-photos
+                [photos]="review.photos"
+                [fullPath]="'api/account/reviews/' + review.id + '/photos'"
+              />
+              @if (review.transport) {
+                <p class="mt-2 text-sm text-slate-700">
+                  Transport : {{ transportLabel(review.transport).toLowerCase() }}
+                </p>
+              }
+              @if (review.departureCity) {
+                <p class="mt-2 text-sm wrap-anywhere text-slate-700">
+                  Ville de départ : {{ review.departureCity }} (visible de vous seul)
+                </p>
+              }
+              <ul role="list" class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                @for (rating of review.ratings; track rating.criterion) {
+                  <li>{{ criterionLabel(rating.criterion) }} : {{ rating.value }} sur 5</li>
+                }
+              </ul>
+            </details>
+            <p class="mt-4">
+              <button
+                type="button"
+                (click)="remove(review)"
+                [attr.aria-disabled]="busy() ? 'true' : null"
+                [attr.aria-describedby]="failed() === review.id ? 'my-reviews-delete-error' : null"
+                class="btn-danger-outline"
+              >
+                Supprimer<span class="sr-only">
+                  mon avis sur {{ review.stadium.name }}, visite du
+                  {{ dayText(review.visitedOn) }}</span
+                >
+              </button>
+            </p>
+            @if (failed() === review.id) {
+              <p id="my-reviews-delete-error" role="alert" class="mt-2 text-sm text-red-800">
+                Votre avis n'a pas pu être supprimé. Réessayez dans quelques instants.
+              </p>
+            }
+          </li>
+        }
+      </ul>
+      @if (own.failed()) {
+        <p id="my-reviews-more-error" role="alert" class="mt-6 text-sm text-red-800">
+          La suite n'a pas pu être chargée.
+        </p>
+      }
+      @if (own.hasMore()) {
+        <button
+          type="button"
+          id="my-reviews-more"
+          (click)="more(own)"
+          [attr.aria-disabled]="own.loading() || busy() ? 'true' : null"
+          [attr.aria-describedby]="own.failed() ? 'my-reviews-more-error' : null"
+          class="btn-secondary mt-6"
+        >
+          {{ own.retryable() ? 'Réessayer' : "Voir plus d'avis" }}
+        </button>
+      }
+    } @else {
+      <app-load-status
+        class="mt-6 block"
+        name="my-reviews"
+        loadingText="Chargement de vos avis…"
+        errorText="Vos avis n'ont pas pu être chargés."
+        [loading]="own.loading()"
+        [failed]="own.failed()"
+        [retryable]="own.retryable()"
+        (again)="own.next()"
+      />
+    }
+  } @else {
+    <p role="status" class="mt-3 text-slate-700">Chargement de vos avis…</p>
+  }
+  <app-confirm-dialog
+    name="delete-review"
+    [question]="question()"
+    consequence="Il disparaît du site et des moyennes, avec ses photos. Cette action est définitive."
+    confirm="Supprimer"
+    cancel="Garder l'avis"
+  />
+</div>
